@@ -11,6 +11,6 @@ export const pageConfig: PageConfig = {
     Websites: ['demo_example', 'demo_cloudflare_docs'],
     APIs: ['demo_cloudflare_trace', 'demo_one_dns_trace'],
     'Status Feeds': ['demo_cloudflare_status', 'demo_github_status'],
-    'Government Services': ['main-portal'],
+    'Government Services': ['kyivcnap'],
   },
 };
