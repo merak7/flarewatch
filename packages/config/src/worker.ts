@@ -8,14 +8,13 @@ export const workerConfig: WorkerConfig = {
    */
   monitors: [
     {
-      id: 'demo_example',
-      name: 'Example Domain',
+      id: 'Main_Portal',
+      name: 'Main Portal',
       method: 'GET',
-      target: 'https://example.com',
+      target: 'https://kyivcnap.gov.ua',
       expectedCodes: [200],
-      responseKeyword: 'Example Domain',
-      timeout: 10000,
-      link: false,
+      timeout: 15000,
+      link: 'https://kyivcnap.gov.ua',
     },
     {
       id: 'demo_cloudflare_trace',
