@@ -65,5 +65,14 @@ export const workerConfig: WorkerConfig = {
       timeout: 10000,
       link: 'https://www.githubstatus.com',
     },
+    {
+      id: 'Main-Portal',
+      name: 'Main-Portal',
+      method: 'GET',
+      target: 'https://kyivcnap.gov.ua/',
+      expectedCodes: [200],
+      timeout: 15000,
+      link: 'https://kyivcnap.gov.ua/',
+     },
   ],
 };
