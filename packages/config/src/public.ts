@@ -1,4 +1,3 @@
-
 import type { PageConfig } from '@flarewatch/shared';
 
 export const pageConfig: PageConfig = {
