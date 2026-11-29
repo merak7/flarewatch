@@ -67,8 +67,8 @@ export const workerConfig: WorkerConfig = {
       link: 'https://www.githubstatus.com',
     },
     {
-      id: 'main-portal',
-      name: 'Main-Portal',
+      id: 'kyivcnap',
+      name: 'Kyiv CNAP',
       method: 'GET',
       target: 'https://kyivcnap.gov.ua/',
       expectedCodes: [200],
