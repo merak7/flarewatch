@@ -11,5 +11,5 @@ export const pageConfig: PageConfig = {
   APIs: ['demo_cloudflare_trace', 'demo_one_dns_trace'],
   'Status Feeds': ['demo_cloudflare_status', 'demo_github_status'],
   'Government Services': ['Main-Portal'],
-},
+  },
 };
