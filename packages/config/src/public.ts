@@ -1,3 +1,4 @@
+
 import type { PageConfig } from '@flarewatch/shared';
 
 export const pageConfig: PageConfig = {
@@ -7,9 +8,9 @@ export const pageConfig: PageConfig = {
     { label: 'Cloudflare', link: 'https://www.cloudflare.com/' },
   ],
   group: {
-   Websites: ['demo_example', 'demo_cloudflare_docs'],
-  APIs: ['demo_cloudflare_trace', 'demo_one_dns_trace'],
-  'Status Feeds': ['demo_cloudflare_status', 'demo_github_status'],
-  'Government Services': ['Main-Portal'],
+    Websites: ['demo_example', 'demo_cloudflare_docs'],
+    APIs: ['demo_cloudflare_trace', 'demo_one_dns_trace'],
+    'Status Feeds': ['demo_cloudflare_status', 'demo_github_status'],
+    'Government Services': ['main-portal'],
   },
 };
