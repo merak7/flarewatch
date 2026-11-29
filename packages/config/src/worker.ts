@@ -1,3 +1,4 @@
+
 import type { WorkerConfig } from '@flarewatch/shared';
 
 export const workerConfig: WorkerConfig = {
@@ -35,7 +36,7 @@ export const workerConfig: WorkerConfig = {
       expectedCodes: [200],
       responseKeyword: '"status"',
       timeout: 10000,
-      link: 'https://www.cloudflarestatus.com', // Links to status page, not the API endpoint
+      link: 'https://www.cloudflarestatus.com',
     },
     {
       id: 'demo_cloudflare_docs',
@@ -66,13 +67,13 @@ export const workerConfig: WorkerConfig = {
       link: 'https://www.githubstatus.com',
     },
     {
-      id: 'Main-Portal',
+      id: 'main-portal',
       name: 'Main-Portal',
       method: 'GET',
       target: 'https://kyivcnap.gov.ua/',
       expectedCodes: [200],
       timeout: 15000,
       link: 'https://kyivcnap.gov.ua/',
-     },
+    },
   ],
 };
