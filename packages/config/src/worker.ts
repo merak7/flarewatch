@@ -14,7 +14,7 @@ export const workerConfig: WorkerConfig = {
       target: 'https://kyivcnap.gov.ua',
       expectedCodes: [200],
       timeout: 15000,
-      link: 'https://kyivcnap.gov.ua',
+      link: 'false',
     },
     {
       id: 'Mail_Server',
@@ -23,7 +23,7 @@ export const workerConfig: WorkerConfig = {
       target: 'https://mail.kyivcnap.gov.ua',
       expectedCodes: [200],
       timeout: 15000,
-      link: 'https://mail.kyivcnap.gov.ua',
+      link: 'false',
     },
     {
       id: 'demo_cloudflare_trace',
