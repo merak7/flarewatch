@@ -7,8 +7,8 @@ export const pageConfig: PageConfig = {
     { label: 'Cloudflare', link: 'https://www.cloudflare.com/' },
   ],
   group: {
-    Websites: ['Main_Portal', 'Work_Portal', 'Online_Portal', 'Mail_Server'],
+    Websites: ['Main_Portal', 'Mail_Server'],
     APIs: ['demo_cloudflare_trace'],
-    'Status Feeds': ['Main_Portal', 'Work_Portal', 'Online_Portal', 'Mail_Server'],
+    'Status Feeds': ['Main_Portal', 'Mail_Server'],
   },
 };
