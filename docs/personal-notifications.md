@@ -52,8 +52,9 @@ configured destination independently of event subscriptions.
   carries typed commands to the monitoring worker, which checks its own allowlist before
   processing commands and again before queued delivery. Keep that worker off public routes.
 - Telegram verifies the bot username before issuing a code. Only positive private chat IDs are
-  accepted. A 192-bit code is delivered through Telegram, stored as a digest, expires after ten
-  minutes, and is scoped to the signed-in account and consumed atomically. One current account may
+  accepted. An eight-digit code is delivered through Telegram, is stored as a keyed digest, and expires after ten minutes.
+  The code is scoped to the signed-in account, accepts at most five confirmation attempts,
+  and is consumed atomically. One current account may
   link a given chat. Connecting, testing and disconnecting never call a webhook management
   endpoint or poll for bot updates.
 - The Durable Object bounds test and linking frequency, queue size, batch size and retries.

@@ -322,6 +322,8 @@ function TelegramLink({ settings, disabled, apply }: TelegramLinkProps) {
                 <FieldLabel htmlFor="telegram-code">Linking code</FieldLabel>
                 <Input
                   id="telegram-code"
+                  inputMode="numeric"
+                  placeholder="8 digits"
                   autoComplete="off"
                   required
                   spellCheck={false}
