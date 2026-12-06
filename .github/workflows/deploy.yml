@@ -209,6 +209,7 @@ jobs:
         env:
           FLAREWATCH_PROXY_TOKEN: ${{ secrets.FLAREWATCH_PROXY_TOKEN }}
           FLAREWATCH_WEBHOOKS: ${{ secrets.FLAREWATCH_WEBHOOKS }}
+          FLAREWATCH_TELEGRAM_BOT_TOKEN: ${{ secrets.FLAREWATCH_TELEGRAM_BOT_TOKEN }}
           FLAREWATCH_ALERT_EMAILS: ${{ secrets.FLAREWATCH_ALERT_EMAILS }}
           FLAREWATCH_ADMIN_BASIC_AUTH: ${{ secrets.FLAREWATCH_ADMIN_BASIC_AUTH }}
           FLAREWATCH_AUTH_SECRET: ${{ secrets.FLAREWATCH_AUTH_SECRET }}
@@ -250,6 +251,7 @@ jobs:
           put_secret worker wrangler.toml HEARTBEAT_SECRET "$HEARTBEAT_SECRET"
           put_secret worker wrangler.toml RESEND_API_KEY "$RESEND_API_KEY"
           put_secret worker wrangler.toml SUBSCRIBER_SECRET "$SUBSCRIBER_SECRET"
+          put_secret worker wrangler.toml FLAREWATCH_TELEGRAM_BOT_TOKEN "$FLAREWATCH_TELEGRAM_BOT_TOKEN"
           put_secret worker wrangler.toml FLAREWATCH_WEBHOOKS "$FLAREWATCH_WEBHOOKS"
           put_secret worker wrangler.toml FLAREWATCH_ALERT_EMAILS "$FLAREWATCH_ALERT_EMAILS"
 
