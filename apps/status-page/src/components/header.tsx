@@ -40,6 +40,11 @@ export function Header({ config, subscribers, session, visitorView }: HeaderProp
               <SubscribeMenu siteKey={subscribers.siteKey} />
             )}
 
+            {session.viewer !== 'visitor' && (
+              <Link to="/private" search={{ view: undefined }} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                Private dashboard
+              </Link>
+            )}
             <Link
               to="/history"
               className={cn(
