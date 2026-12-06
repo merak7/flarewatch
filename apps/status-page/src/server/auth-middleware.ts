@@ -134,6 +134,16 @@ async function authorize(opts: RequestServerOptions<any, any>): Promise<Middlewa
   }
 
   if (
+    (pathname === '/private' || pathname.startsWith('/private/')) &&
+    (await resolveViewer(env, request)) === 'visitor'
+  ) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: new URL('/login', request.url).href, 'Cache-Control': 'private, no-store' },
+    });
+  }
+
+  if (
     !isOpenToVisitors(pathname) &&
     isPrivateOnly(getConfig()) &&
     (await resolveViewer(env, request)) === 'visitor'
