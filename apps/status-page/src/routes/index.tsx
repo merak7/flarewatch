@@ -6,9 +6,7 @@ import { MaintenanceAlerts } from '@/components/maintenance/alerts';
 import { AnnouncementBanner } from '@/components/announcements/announcement-banner';
 import { PAGE_CONTAINER_CLASSES } from '@/lib/constants';
 import { snapshotQuery, uiPrefsQuery, loadQuery } from '@/lib/query/monitors.queries';
-import { useAudience } from '@/lib/hooks/use-audience';
 import { useNow } from '@/lib/hooks/use-now';
-import { audienceOf } from '@/lib/session';
 import { usePageHydrated } from '@/lib/hooks/use-page-hydration';
 
 interface IndexSearch {
@@ -19,9 +17,8 @@ export const Route = createFileRoute('/')({
   validateSearch: (search): IndexSearch => ({
     kind: search.kind === 'web' || search.kind === 'jobs' ? search.kind : undefined,
   }),
-  loaderDeps: ({ search }) => ({ view: search.view }),
-  loader: async ({ context, deps }) => {
-    await loadQuery(context.queryClient, snapshotQuery(audienceOf(context.session, deps.view)));
+  loader: async ({ context }) => {
+    await loadQuery(context.queryClient, snapshotQuery('visitor'));
   },
   component: DashboardPage,
 });
@@ -30,10 +27,9 @@ function DashboardPage() {
   usePageHydrated();
   const { kind } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const audience = useAudience();
   const {
     data: { monitors, groups, state, maintenances, announcements },
-  } = useSuspenseQuery(snapshotQuery(audience));
+  } = useSuspenseQuery(snapshotQuery('visitor'));
   const { data: uiPrefs } = useSuspenseQuery(uiPrefsQuery());
   const nowMs = useNow({ serverTime: (state?.lastUpdate ?? 0) * 1000 });
 
@@ -73,7 +69,7 @@ function DashboardPage() {
             nowMs={nowMs}
             groups={groups}
             uiPrefs={uiPrefs}
-            operator={audience === 'operator'}
+            operator={false}
             kind={kind}
             onKindChange={(value) =>
               void navigate({ search: (prev) => ({ ...prev, kind: value }) })
