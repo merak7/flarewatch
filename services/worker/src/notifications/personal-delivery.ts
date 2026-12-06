@@ -33,6 +33,7 @@ export async function sendPersonalTelegram(
   token: string,
   chatId: string,
   text: string,
+  copyCode?: string,
 ): Promise<boolean> {
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -44,6 +45,11 @@ export async function sendPersonalTelegram(
         text: `${PREFIX} ${text}`,
         link_preview_options: { is_disabled: true },
         protect_content: true,
+        ...(copyCode && {
+          reply_markup: {
+            inline_keyboard: [[{ text: 'Copy linking code', copy_text: { text: copyCode } }]],
+          },
+        }),
       }),
       signal: AbortSignal.timeout(5_000),
     });
