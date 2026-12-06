@@ -1,0 +1,92 @@
+name: Check FlareWatch production configuration
+
+on:
+  push:
+    branches: ['ops/flarewatch-production-preflight']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    steps:
+      - name: Validate production deployment inputs without printing values
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FLAREWATCH_AUTH_SECRET: ${{ secrets.FLAREWATCH_AUTH_SECRET }}
+          FLAREWATCH_OIDC_SECRETS: ${{ secrets.FLAREWATCH_OIDC_SECRETS }}
+          FLAREWATCH_ADMIN_EMAILS: ${{ secrets.FLAREWATCH_ADMIN_EMAILS }}
+          FLAREWATCH_ALLOWED_EMAILS: ${{ secrets.FLAREWATCH_ALLOWED_EMAILS }}
+          FLAREWATCH_TELEGRAM_BOT_TOKEN: ${{ secrets.FLAREWATCH_TELEGRAM_BOT_TOKEN }}
+          FLAREWATCH_ALERT_EMAILS: ${{ secrets.FLAREWATCH_ALERT_EMAILS }}
+        run: |
+          node --input-type=module <<'NODE'
+          const env = process.env;
+          const problems = [];
+          const parse = (name, fallback) => {
+            try {
+              return JSON.parse(env[name] || fallback);
+            } catch {
+              problems.push(`${name} is not valid JSON`);
+            }
+          };
+          for (const key of [
+            'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'FLAREWATCH_TELEGRAM_BOT_TOKEN',
+          ]) {
+            if (!env[key]?.trim()) problems.push(`${key} is missing`);
+          }
+          const acceptableEmail =
+            value => typeof value === 'string' && value.length <= 254 &&
+              /^[^\s@*,:;<>()[\]"\\]+@[^\s@*,:;<>()[\]"\\]+\.[^\s@*,:;<>()[\]"\\]+$/.test(value);
+          let accountCount = 0;
+          for (const key of ['FLAREWATCH_ADMIN_EMAILS', 'FLAREWATCH_ALLOWED_EMAILS']) {
+            const list = parse(key, '[]');
+            if (!Array.isArray(list) || !list.every(acceptableEmail)) {
+              problems.push(`${key} must be a JSON array of exact email addresses`);
+              continue;
+            }
+            accountCount += list.length;
+          }
+          if (!accountCount) problems.push('The production Google allowlists contain no usable accounts');
+          const missingStatusBindings = [];
+          if (!env.FLAREWATCH_AUTH_SECRET?.trim()) missingStatusBindings.push('FLAREWATCH_AUTH_SECRET');
+          if (env.FLAREWATCH_OIDC_SECRETS) {
+            const oidc = parse('FLAREWATCH_OIDC_SECRETS', '{}');
+            if (typeof oidc?.google !== 'string' || !oidc.google.trim())
+              problems.push('FLAREWATCH_OIDC_SECRETS has no Google credential entry');
+          } else {
+            missingStatusBindings.push('FLAREWATCH_OIDC_SECRETS');
+          }
+          if (missingStatusBindings.length && env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID) {
+            try {
+              const url = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/flarewatch/secrets`;
+              const response = await fetch(url, {
+                headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` },
+                signal: AbortSignal.timeout(10000),
+                redirect: 'manual',
+              });
+              if (!response.ok) {
+                problems.push('Unable to verify existing status Worker secret bindings');
+              } else {
+                const data = await response.json();
+                const names = new Set((data.result ?? []).map(s => s.name));
+                for (const name of missingStatusBindings) {
+                  if (!names.has(name)) problems.push(`${name} is missing from GitHub and the status Worker`);
+                }
+              }
+            } catch {
+              problems.push('Unable to verify existing status Worker secret bindings');
+            }
+          }
+          if (env.FLAREWATCH_ALERT_EMAILS)
+            problems.push('FLAREWATCH_ALERT_EMAILS is set but the production Worker has no ALERT_EMAIL binding');
+          if (problems.length) {
+            for (const problem of problems) console.log(`::error::${problem}`);
+            process.exitCode = 1;
+          } else {
+            console.log('Production deployment inputs are ready.');
+          }
+          NODE
