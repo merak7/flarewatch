@@ -5,6 +5,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import {
   PERSONAL_EVENTS,
   parsePersonalCommand,
+  parseTelegramLinkCode,
   type PersonalCommand,
   type PersonalPreferences,
 } from '@flarewatch/shared';
@@ -309,8 +310,10 @@ function TelegramLink({ settings, disabled, apply }: TelegramLinkProps) {
               className="flex flex-wrap items-end gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
+                const parsed = parseTelegramLinkCode(code);
+                if (!parsed) return;
                 apply(
-                  { action: 'telegram-confirm', code: code.trim() },
+                  { action: 'telegram-confirm', code: parsed },
                   'Telegram linked. Enable notifications and save to receive alerts.',
                 );
               }}
@@ -323,12 +326,18 @@ function TelegramLink({ settings, disabled, apply }: TelegramLinkProps) {
                   required
                   spellCheck={false}
                   maxLength={32}
+                  onPaste={(event) => {
+                    const pasted = parseTelegramLinkCode(event.clipboardData.getData('text'));
+                    if (!pasted) return;
+                    event.preventDefault();
+                    setCode(pasted);
+                  }}
                   value={code}
                   disabled={disabled}
                   onChange={(event) => setCode(event.target.value)}
                 />
               </Field>
-              <Button type="submit" disabled={disabled || code.trim().length !== 32}>
+              <Button type="submit" disabled={disabled || !parseTelegramLinkCode(code)}>
                 Confirm link
               </Button>
             </form>

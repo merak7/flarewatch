@@ -291,6 +291,7 @@ export class PersonalNotifications {
         token,
         chatId,
         `Telegram linking code: ${code}\nThis code expires in 10 minutes. Enter it only in your FlareWatch settings. If you did not request it, ignore this message.`,
+        code,
       ));
     if (failure) {
       this.sql.exec(
@@ -307,8 +308,12 @@ export class PersonalNotifications {
     const hashed = await digest(code);
     return this.sql.transaction(() => {
       const pending = this.challenge(email);
-      if (!pending || pending.expires <= now || !timingSafeEqual(pending.digest, hashed))
-        return refusal('The code is invalid or expired.');
+      if (!pending || pending.expires <= now)
+        return refusal('There is no active code for this account. Request a new code.');
+      if (!timingSafeEqual(pending.digest, hashed))
+        return refusal(
+          'This code does not match. Paste the code from the latest message sent by the bot.',
+        );
       const [owner] = this.sql.exec<{ email: string }>(
         'SELECT email FROM personal_preferences WHERE chat_id = ?',
         pending.chat_id,

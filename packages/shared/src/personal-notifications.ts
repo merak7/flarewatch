@@ -64,6 +64,13 @@ export function parsePersonalPreferences(value: unknown): PersonalPreferences | 
   };
 }
 
+export function parseTelegramLinkCode(value: string): string | null {
+  if (value.length > 1024) return null;
+  const text = value.trim();
+  if (/^[A-Za-z0-9_-]{32}$/.test(text)) return text;
+  return /(?:^|\s)Telegram linking code:\s*([A-Za-z0-9_-]{32})(?=\s|$)/.exec(text)?.[1] ?? null;
+}
+
 export function parsePersonalCommand(value: unknown): PersonalCommand | null {
   if (!isJsonObject(value)) return null;
   switch (value.action) {
@@ -80,10 +87,10 @@ export function parsePersonalCommand(value: unknown): PersonalCommand | null {
         Number(value.chatId) < 2 ** 52
         ? { action: value.action, chatId: value.chatId }
         : null;
-    case 'telegram-confirm':
-      return typeof value.code === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value.code)
-        ? { action: 'telegram-confirm', code: value.code }
-        : null;
+    case 'telegram-confirm': {
+      const code = typeof value.code === 'string' ? parseTelegramLinkCode(value.code) : null;
+      return code ? { action: 'telegram-confirm', code } : null;
+    }
     case 'telegram-unlink':
       return { action: 'telegram-unlink' };
     case 'test':

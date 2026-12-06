@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { isJsonObject, type Monitor } from '@flarewatch/shared';
+import { isJsonObject, parsePersonalCommand, type Monitor } from '@flarewatch/shared';
 import type { Env } from '../../src/env';
 import { createHub } from '../helpers/hub';
 import { down, up } from '../helpers/check-records';
@@ -73,7 +73,11 @@ it('links a private chat only with its one-time code and disconnects without ena
   ).resolves.toMatchObject({ settings: { telegramPending: true } });
   const code = telegramCode();
   const message = requests[requests.length - 1]?.body;
-  expect(message).toMatchObject({ chat_id: '101', protect_content: true });
+  expect(message).toMatchObject({
+    chat_id: '101',
+    protect_content: true,
+    reply_markup: { inline_keyboard: [[{ copy_text: { text: code } }]] },
+  });
   expect(isJsonObject(message) && message.text).toContain('[FlareWatch]');
   const pending = db.prepare('SELECT digest FROM personal_challenges').get();
   expect(pending?.digest).not.toContain(code);
@@ -83,9 +87,14 @@ it('links a private chat only with its one-time code and disconnects without ena
   await expect(
     hub.personalSettings(bob, { action: 'telegram-start', chatId: '101' }),
   ).resolves.toMatchObject({ status: 429 });
-  await expect(
-    hub.personalSettings(alice, { action: 'telegram-confirm', code }),
-  ).resolves.toMatchObject({ settings: { telegramLinked: true, telegramEnabled: false } });
+  const copied = parsePersonalCommand({
+    action: 'telegram-confirm',
+    code: `[FlareWatch] Telegram linking code: ${code}\nThis code expires in 10 minutes.`,
+  });
+  if (!copied || copied.action !== 'telegram-confirm') throw new Error('Expected a pasted code');
+  await expect(hub.personalSettings(alice, copied)).resolves.toMatchObject({
+    settings: { telegramLinked: true, telegramEnabled: false },
+  });
   await expect(
     hub.personalSettings(alice, { action: 'telegram-confirm', code }),
   ).resolves.toMatchObject({ status: 400 });
