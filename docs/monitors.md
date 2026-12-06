@@ -167,7 +167,8 @@ Pings are limited to 30 a minute per monitor, which stops a looping script. Jobs
 
 By default the Worker runs each check itself. `checkProxy` runs it somewhere else:
 
-- `globalping://<token>?magic=fra&ipVersion=4` runs it from [Globalping](https://www.jsdelivr.com/globalping) probes in that location. `TCP_PING` monitors can then set `pingProtocol: 'icmp'`. Keep the token out of git.
+- `globalping://<token>?magic=fra&ipVersion=4` runs it from [Globalping](https://globalping.io/) probes in that location. `TCP_PING` monitors can then set `pingProtocol: 'icmp'`. Keep the token out of git.
+- `globalping://?country=UA` runs a country-specific check without a token and rejects measurements from other countries. The [anonymous request limits](https://globalping.io/credits) apply. Keep `checkProxyFallback` off when the monitor should always measure that country.
 - `https://your-proxy.example.com/check` sends it to [flarewatch-proxy](https://github.com/saminnet/flarewatch-proxy), which you run where it can reach your private network. Set the `FLAREWATCH_PROXY_TOKEN` secret to the proxy's token.
 - `vpc` runs it through the Worker's `VPC` binding. See [Check a private network through Workers VPC](#check-a-private-network-through-workers-vpc) below.
 

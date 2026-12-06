@@ -41,16 +41,34 @@ function DashboardPage() {
   const { data: uiPrefs } = useSuspenseQuery(uiPrefsQuery());
   const nowMs = useNow({ serverTime: (state?.lastUpdate ?? 0) * 1000 });
 
+  const portalLinks = monitors.filter((monitor) => monitor.link);
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold">Private dashboard</h1>
-      <Link
-        to="/private/settings"
-        preload={false}
-        className={buttonVariants({ variant: 'outline' })}
-      >
-        Notification settings
-      </Link>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Private dashboard</h1>
+        <Link
+          to="/private/settings"
+          preload={false}
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          Notification settings
+        </Link>
+      </div>
+      {portalLinks.length > 0 && (
+        <nav aria-label="Portal links" className="flex flex-wrap gap-2">
+          {portalLinks.map(({ id, name, link }) => (
+            <a
+              key={id}
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
+      )}
     </div>
   );
 

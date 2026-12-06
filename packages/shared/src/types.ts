@@ -144,6 +144,8 @@ export type PullMonitor = {
    * (default), a URL string overrides it, `false` disables it.
    */
   link?: string | false;
+  /** Keep target links and raw check details in signed-in views. */
+  hidePublicDetails?: boolean;
   hideLatencyChart?: boolean;
   /** Shows the monitor as degraded while its latest response took longer than this many milliseconds. Never alerts. */
   maxLatencyMs?: number;
@@ -195,6 +197,8 @@ export type HeartbeatMonitor = {
   /** Check runs between reminders while the job stays down after its down alert, at least 30. Off when absent. */
   reminderEveryChecks?: number;
   link?: string | false;
+  /** Keep target links and raw check details in signed-in views. */
+  hidePublicDetails?: boolean;
   tooltip?: string;
 };
 
