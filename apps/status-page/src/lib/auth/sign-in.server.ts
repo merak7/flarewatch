@@ -1,6 +1,6 @@
 import { isJsonObject, type AccessConfig, type AuthProvider } from '@flarewatch/shared';
 import { accessConfig } from '@flarewatch/config/access';
-import { principalFor } from './access';
+import { principalFor, runtimeAccess } from './access';
 import {
   codeChallenge,
   FLOW_TTL_SECONDS,
@@ -56,7 +56,7 @@ function toLogin(request: Request, error: string): Response {
 export async function startSignIn(
   request: Request,
   providerId: string,
-  { env, access = accessConfig, fetch: fetchFn = fetch }: SignInDeps,
+  { env, access = runtimeAccess(accessConfig, env), fetch: fetchFn = fetch }: SignInDeps,
 ): Promise<Response> {
   const provider = findProvider(access, providerId);
   if (!provider) return new Response('Not Found', { status: 404 });
@@ -83,7 +83,7 @@ export async function startSignIn(
       state,
       nonce,
       verifier,
-      returnTo: safeReturnTo(url.searchParams.get('next')),
+      returnTo: safeReturnTo(url.searchParams.get('next') ?? '/private'),
       expiresAt: Math.floor(Date.now() / 1000) + FLOW_TTL_SECONDS,
     });
     return new Response(null, {
@@ -102,7 +102,7 @@ function escapeHtml(value: string): string {
 
 export async function finishSignIn(
   request: Request,
-  { env, access = accessConfig, fetch: fetchFn = fetch }: SignInDeps,
+  { env, access = runtimeAccess(accessConfig, env), fetch: fetchFn = fetch }: SignInDeps,
 ): Promise<Response> {
   const url = new URL(request.url);
   const secret = env.FLAREWATCH_AUTH_SECRET;
