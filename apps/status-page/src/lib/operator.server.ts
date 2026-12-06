@@ -1,7 +1,7 @@
 import { getRequest } from '@tanstack/react-start/server';
 import { isJsonObject, isNonEmptyString, type AccessConfig } from '@flarewatch/shared';
 import { accessConfig } from '@flarewatch/config/access';
-import { principalFor, type Identity, type Principal } from './auth/access';
+import { principalFor, runtimeAccess, type Identity, type Principal } from './auth/access';
 import { AUTH } from './constants';
 import { resolveRuntimeEnv } from './runtime-env';
 
@@ -117,7 +117,7 @@ async function resolveIdentity(env: Cloudflare.Env, request: Request): Promise<I
 export async function resolvePrincipal(
   env: Cloudflare.Env,
   request: Request,
-  access: AccessConfig = accessConfig,
+  access: AccessConfig = runtimeAccess(accessConfig, env),
 ): Promise<Principal | null> {
   if (!isSignInConfigured(env, access)) return import.meta.env.DEV ? { role: 'operator' } : null;
   const identity = await resolveIdentity(env, request);
