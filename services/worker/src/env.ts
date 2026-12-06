@@ -11,6 +11,7 @@ export interface Env {
   FLAREWATCH_ADMIN_EMAILS?: string;
   FLAREWATCH_ALLOWED_EMAILS?: string;
   ALERT_EMAIL?: AlertEmailBinding;
+  PERSONAL_EMAIL?: AlertEmailBinding;
   SUBSCRIBER_EMAIL?: SubscriberEmailBinding;
   SUBSCRIBER_SECRET?: string;
   MONITOR_HUB?: DurableObjectNamespace<MonitorHub>;

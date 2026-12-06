@@ -39,3 +39,7 @@ PUBLIC_ORIGIN = ""
 name = "HEARTBEAT_RATE_LIMIT"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
+
+# Native Cloudflare Email Sending for opt-in personal notifications.
+[[send_email]]
+name = "PERSONAL_EMAIL"
