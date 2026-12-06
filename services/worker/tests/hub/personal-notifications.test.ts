@@ -222,3 +222,35 @@ it('diagnoses a rejected private chat without exposing the provider response', a
   });
   expect(db.prepare('SELECT digest FROM personal_challenges').all()).toEqual([]);
 });
+
+it('checks a private chat while code sending is rate-limited without consuming linking attempts', async () => {
+  const { hub, db } = createHub(undefined, env);
+  await hub.personalSettings(alice, { action: 'telegram-start', chatId: '101' });
+  await expect(
+    hub.personalSettings(alice, { action: 'telegram-start', chatId: '101' }),
+  ).resolves.toMatchObject({
+    status: 429,
+    error: 'Linking rate limit reached. Try again in 1 minute.',
+  });
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+      requests.push({ url, body, idempotency: null });
+      if (url.endsWith('/getMe'))
+        return Response.json({ ok: true, result: { username: 'AlliothUptime_bot' } });
+      return Response.json({ ok: true, result: { id: 101, type: 'private' } });
+    }),
+  );
+  await expect(
+    hub.personalSettings(alice, { action: 'telegram-check', chatId: '101' }),
+  ).resolves.toHaveProperty('settings');
+  expect(requests.filter(({ url }) => url.endsWith('/sendMessage'))).toHaveLength(1);
+  expect(requests.filter(({ url }) => url.endsWith('/getChat'))).toHaveLength(1);
+  expect(
+    db
+      .prepare("SELECT count FROM personal_limits WHERE key = 'link-hour:alice@example.test'")
+      .get(),
+  ).toMatchObject({ count: 1 });
+});

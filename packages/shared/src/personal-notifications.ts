@@ -17,7 +17,7 @@ export type PersonalSettings = PersonalPreferences & {
 export type PersonalCommand =
   | { action: 'read'; legacyEmailEnabled: boolean }
   | { action: 'save'; preferences: PersonalPreferences }
-  | { action: 'telegram-start'; chatId: string }
+  | { action: 'telegram-start' | 'telegram-check'; chatId: string }
   | { action: 'telegram-confirm'; code: string }
   | { action: 'telegram-unlink' }
   | { action: 'test'; channel: PersonalChannel };
@@ -74,10 +74,11 @@ export function parsePersonalCommand(value: unknown): PersonalCommand | null {
       return preferences ? { action: 'save', preferences } : null;
     }
     case 'telegram-start':
+    case 'telegram-check':
       return typeof value.chatId === 'string' &&
         /^[1-9]\d{0,15}$/.test(value.chatId) &&
         Number(value.chatId) < 2 ** 52
-        ? { action: 'telegram-start', chatId: value.chatId }
+        ? { action: value.action, chatId: value.chatId }
         : null;
     case 'telegram-confirm':
       return typeof value.code === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value.code)

@@ -35,6 +35,50 @@ export async function verifyPersonalBot(token: string): Promise<string | null> {
   }
 }
 
+function telegramChatFailure(status: number, data: unknown): string {
+  const detail =
+    isJsonObject(data) && typeof data.description === 'string'
+      ? data.description.toLowerCase()
+      : '';
+  if (detail.includes('chat not found') || detail.includes("can't initiate conversation"))
+    return 'Telegram could not find this private chat. Check your user ID and send /start to the bot from that account.';
+  if (detail.includes('bot was blocked'))
+    return 'Telegram says the bot is blocked. Unblock it in Telegram and send /start.';
+  if (status === 429) return 'Telegram is limiting requests to the bot. Try again later.';
+  return `Telegram rejected the private chat request (HTTP ${status}).`;
+}
+
+function matchesPrivateChat(value: unknown, chatId: string): boolean {
+  return (
+    isJsonObject(value) &&
+    value.type === 'private' &&
+    typeof value.id === 'number' &&
+    String(value.id) === chatId
+  );
+}
+
+export async function checkPersonalTelegramChat(
+  token: string,
+  chatId: string,
+): Promise<string | null> {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
+      method: 'POST',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    const data: unknown = await response.json().catch(() => null);
+    if (!response.ok) return telegramChatFailure(response.status, data);
+    if (!isJsonObject(data) || data.ok !== true || !matchesPrivateChat(data.result, chatId))
+      return 'Telegram did not confirm the expected private chat.';
+    return null;
+  } catch {
+    return 'FlareWatch could not reach Telegram to check this private chat.';
+  }
+}
+
 export async function sendPersonalTelegram(
   token: string,
   chatId: string,
@@ -54,31 +98,10 @@ export async function sendPersonalTelegram(
       signal: AbortSignal.timeout(5_000),
     });
     const data: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const responseText =
-        isJsonObject(data) && typeof data.description === 'string'
-          ? data.description.toLowerCase()
-          : '';
-      if (
-        responseText.includes('chat not found') ||
-        responseText.includes("can't initiate conversation")
-      )
-        return 'Telegram could not find this private chat. Check your user ID and send /start to the bot from that account.';
-      if (responseText.includes('bot was blocked'))
-        return 'Telegram says the bot is blocked. Unblock it in Telegram and send /start.';
-      if (response.status === 429)
-        return 'Telegram is limiting requests to the bot. Try again later.';
-      return 'Telegram rejected the request to send the message.';
-    }
+    if (!response.ok) return telegramChatFailure(response.status, data);
     if (!isJsonObject(data) || data.ok !== true || !isJsonObject(data.result))
       return 'Telegram did not confirm delivery.';
-    const { chat } = data.result;
-    if (
-      !isJsonObject(chat) ||
-      chat.type !== 'private' ||
-      typeof chat.id !== 'number' ||
-      String(chat.id) !== chatId
-    )
+    if (!matchesPrivateChat(data.result.chat, chatId))
       return 'Telegram did not confirm the expected private chat.';
     return null;
   } catch {

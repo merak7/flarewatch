@@ -287,6 +287,19 @@ function TelegramLink({ settings, disabled, apply }: TelegramLinkProps) {
                 onChange={(event) => setChatId(event.target.value)}
               />
             </Field>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled || !chatId.trim()}
+              onClick={() =>
+                apply(
+                  { action: 'telegram-check', chatId: chatId.trim() },
+                  'Telegram found your private chat. No linking code was sent.',
+                )
+              }
+            >
+              Check Telegram chat
+            </Button>
             <Button type="submit" variant="outline" disabled={disabled || !chatId.trim()}>
               Send linking code
             </Button>

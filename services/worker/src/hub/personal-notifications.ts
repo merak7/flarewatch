@@ -13,6 +13,7 @@ import {
   personalAvailability,
   sendPersonalEmail,
   sendPersonalTelegram,
+  checkPersonalTelegramChat,
   verifyPersonalBot,
 } from '../notifications/personal-delivery';
 import { parseJson, type Sql } from './sql';
@@ -138,6 +139,20 @@ export class PersonalNotifications {
         if (!this.save(email, command.preferences))
           return refusal('Link Telegram before enabling its notifications.');
         break;
+      case 'telegram-check': {
+        const token = this.env.FLAREWATCH_TELEGRAM_BOT_TOKEN;
+        if (!token) return refusal('Telegram delivery is unavailable.', 503);
+        if (
+          !this.admit(`chat-check:${email}`, now, 60) ||
+          !this.admit(`chat-check-hour:${email}`, now, 3600, 5)
+        )
+          return refusal('Telegram chat check rate limit reached. Try again later.', 429);
+        const failure =
+          (await verifyPersonalBot(token)) ??
+          (await checkPersonalTelegramChat(token, command.chatId));
+        if (failure) return refusal(failure, 502);
+        break;
+      }
       case 'telegram-start':
         return this.startLink(email, command.chatId, now);
       case 'telegram-confirm':
@@ -232,14 +247,25 @@ export class PersonalNotifications {
     if (!token) return refusal('Telegram delivery is unavailable.', 503);
     const code = challengeCode();
     const hashed = await digest(code);
-    const reserved = this.sql.transaction(() => {
-      if (
-        !this.admit(`link:${email}`, now, 60) ||
-        !this.admit(`chat:${chatId}`, now, 60) ||
-        !this.admit(`link-hour:${email}`, now, 3600, 5) ||
-        !this.admit(`chat-hour:${chatId}`, now, 3600, 5)
-      )
-        return false;
+    const limits = [
+      { key: `link:${email}`, seconds: 60, max: 1 },
+      { key: `chat:${chatId}`, seconds: 60, max: 1 },
+      { key: `link-hour:${email}`, seconds: 3600, max: 5 },
+      { key: `chat-hour:${chatId}`, seconds: 3600, max: 5 },
+    ];
+    const waitSeconds = this.sql.transaction(() => {
+      let wait = 0;
+      for (const { key, max } of limits) {
+        const [row] = this.sql.exec<{ next_at: number }>(
+          'SELECT next_at FROM personal_limits WHERE key = ? AND count >= ? AND next_at > ?',
+          key,
+          max,
+          now,
+        );
+        if (row) wait = Math.max(wait, row.next_at - now);
+      }
+      if (wait > 0) return wait;
+      for (const { key, seconds, max } of limits) this.admit(key, now, seconds, max);
       this.sql.exec(
         `INSERT INTO personal_challenges (email, chat_id, digest, expires) VALUES (?, ?, ?, ?)
          ON CONFLICT (email) DO UPDATE SET
@@ -249,9 +275,16 @@ export class PersonalNotifications {
         hashed,
         now + CHALLENGE_TTL,
       );
-      return true;
+      return 0;
     });
-    if (!reserved) return refusal('Linking rate limit reached. Try again later.', 429);
+    if (waitSeconds > 0) {
+      const unit = waitSeconds < 60 ? 'second' : 'minute';
+      const amount = unit === 'second' ? waitSeconds : Math.ceil(waitSeconds / 60);
+      return refusal(
+        `Linking rate limit reached. Try again in ${amount} ${unit}${amount === 1 ? '' : 's'}.`,
+        429,
+      );
+    }
     const failure =
       (await verifyPersonalBot(token)) ??
       (await sendPersonalTelegram(
