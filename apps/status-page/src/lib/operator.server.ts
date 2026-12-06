@@ -1,7 +1,7 @@
 import { getRequest } from '@tanstack/react-start/server';
 import { isJsonObject, isNonEmptyString, type AccessConfig } from '@flarewatch/shared';
 import { accessConfig } from '@flarewatch/config/access';
-import { principalFor, type Identity, type Principal } from './auth/access';
+import { principalFor, runtimeAccess, type Identity, type Principal } from './auth/access';
 import { AUTH } from './constants';
 import { resolveRuntimeEnv } from './runtime-env';
 
@@ -121,7 +121,13 @@ export async function resolvePrincipal(
 ): Promise<Principal | null> {
   if (!isSignInConfigured(env, access)) return import.meta.env.DEV ? { role: 'operator' } : null;
   const identity = await resolveIdentity(env, request);
-  return identity && principalFor(access, identity);
+  return (
+    identity &&
+    principalFor(
+      identity.kind === 'provider' ? runtimeAccess(access, env, identity.provider) : access,
+      identity,
+    )
+  );
 }
 
 export async function resolveViewer(env: Cloudflare.Env, request: Request): Promise<Viewer> {
@@ -219,4 +225,22 @@ export async function endSession(env: Cloudflare.Env, request: Request): Promise
   if (sessionId && (await resolveIdentity(env, request))) {
     await env.FLAREWATCH_STATE?.delete(sessionKey(sessionId));
   }
+}
+
+/** Only a verified Google identity with a current allowlist role can use the private area. */
+export async function googleEmail(
+  env: Cloudflare.Env,
+  request: Request,
+  access: AccessConfig = accessConfig,
+): Promise<string | null> {
+  const identity = await resolveIdentity(env, request);
+  if (
+    identity?.kind !== 'provider' ||
+    identity.provider !== 'google' ||
+    !identity.emailVerified ||
+    !identity.email ||
+    !principalFor(runtimeAccess(access, env, 'google'), identity)
+  )
+    return null;
+  return identity.email.toLowerCase();
 }

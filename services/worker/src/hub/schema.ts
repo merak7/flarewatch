@@ -196,6 +196,40 @@ const MIGRATIONS: (string | ((sql: Sql) => void))[][] = [
     `ALTER TABLE incidents ADD COLUMN subscriber_recovered INTEGER NOT NULL DEFAULT 0`,
   ],
   ['ALTER TABLE expiry_alerts ADD COLUMN retry_run INTEGER'],
+  [
+    `CREATE TABLE personal_preferences (
+      email TEXT PRIMARY KEY,
+      email_enabled INTEGER NOT NULL DEFAULT 0,
+      telegram_enabled INTEGER NOT NULL DEFAULT 0,
+      events TEXT NOT NULL DEFAULT '["down","recovered"]',
+      chat_id TEXT UNIQUE
+    ) WITHOUT ROWID`,
+    `CREATE TABLE personal_challenges (
+      email TEXT PRIMARY KEY,
+      chat_id TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      expires INTEGER NOT NULL
+    ) WITHOUT ROWID`,
+    'CREATE INDEX personal_challenges_expiry ON personal_challenges (expires)',
+    `CREATE TABLE personal_limits (
+      key TEXT PRIMARY KEY,
+      next_at INTEGER NOT NULL,
+      count INTEGER NOT NULL
+    ) WITHOUT ROWID`,
+    'CREATE INDEX personal_limits_expiry ON personal_limits (next_at)',
+    `CREATE TABLE personal_outbox (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      channel TEXT NOT NULL CHECK (channel IN ('email', 'telegram')),
+      message TEXT NOT NULL,
+      expires INTEGER NOT NULL,
+      next_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0
+    ) WITHOUT ROWID`,
+    'CREATE INDEX personal_outbox_due ON personal_outbox (next_at)',
+    'CREATE INDEX personal_outbox_expiry ON personal_outbox (expires)',
+    'CREATE INDEX personal_outbox_account ON personal_outbox (email, channel)',
+  ],
 ];
 
 export function migrate(sql: Sql): void {

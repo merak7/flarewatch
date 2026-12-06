@@ -1,4 +1,7 @@
 import {
+  isJsonObject,
+  isPersonalEmail,
+  parsePersonalCommand,
   normalizeAnnouncement,
   readJsonUpTo,
   toStoredAnnouncement,
@@ -17,6 +20,17 @@ export async function handleHubRequest(request: Request, env: Env): Promise<Resp
   const { pathname } = new URL(request.url);
   const { method } = request;
 
+  if (pathname === '/personal-notifications' && method === 'POST') {
+    const body = await readJsonUpTo(request, 4096).catch(() => null);
+    if (!isJsonObject(body) || !isPersonalEmail(body.email))
+      return Response.json({ error: 'Invalid request.' }, { status: 400 });
+    const command = parsePersonalCommand(body.command);
+    if (!command) return Response.json({ error: 'Invalid request.' }, { status: 400 });
+    const result = await getHub(env).personalSettings(body.email.toLowerCase(), command);
+    return 'error' in result
+      ? Response.json({ error: result.error }, { status: result.status })
+      : Response.json(result);
+  }
   if (pathname.startsWith('/incidents/') && method === 'POST') {
     const id = decodeId(pathname.slice('/incidents/'.length));
     const body = await readJsonUpTo(request, 4096).catch(() => null);

@@ -6,13 +6,16 @@ import { MaintenanceAlerts } from '@/components/maintenance/alerts';
 import { AnnouncementBanner } from '@/components/announcements/announcement-banner';
 import { PAGE_CONTAINER_CLASSES } from '@/lib/constants';
 import { snapshotQuery, uiPrefsQuery, loadQuery } from '@/lib/query/monitors.queries';
-import { useAudience } from '@/lib/hooks/use-audience';
 import { useNow } from '@/lib/hooks/use-now';
-import { audienceOf } from '@/lib/session';
+import { audienceOf, type Session } from '@/lib/session';
 import { usePageHydrated } from '@/lib/hooks/use-page-hydration';
 
 interface IndexSearch {
   kind?: MonitorKindFilter;
+}
+
+function dashboardAudience(session: Session, view: 'visitor' | undefined) {
+  return session.googleAccess && !session.privateOnly ? 'visitor' : audienceOf(session, view);
 }
 
 export const Route = createFileRoute('/')({
@@ -21,16 +24,19 @@ export const Route = createFileRoute('/')({
   }),
   loaderDeps: ({ search }) => ({ view: search.view }),
   loader: async ({ context, deps }) => {
-    await loadQuery(context.queryClient, snapshotQuery(audienceOf(context.session, deps.view)));
+    await loadQuery(
+      context.queryClient,
+      snapshotQuery(dashboardAudience(context.session, deps.view)),
+    );
   },
   component: DashboardPage,
 });
 
 function DashboardPage() {
   usePageHydrated();
-  const { kind } = Route.useSearch();
+  const { kind, view } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const audience = useAudience();
+  const audience = dashboardAudience(Route.useRouteContext().session, view);
   const {
     data: { monitors, groups, state, maintenances, announcements },
   } = useSuspenseQuery(snapshotQuery(audience));

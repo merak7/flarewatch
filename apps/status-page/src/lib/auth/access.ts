@@ -1,4 +1,4 @@
-import type { AccessConfig } from '@flarewatch/shared';
+import { parseEmailAllowlist, type AccessConfig, type PersonalAccessEnv } from '@flarewatch/shared';
 
 export type Identity =
   | {
@@ -45,4 +45,19 @@ export function principalFor(access: AccessConfig, identity: Identity): Principa
     .filter((audience) => any(audience.members))
     .flatMap((audience) => audience.groups);
   return groups.length > 0 ? { role: 'member', groups: [...new Set(groups)] } : null;
+}
+
+/** Runtime allowlists contain exact email addresses only, never wildcard or group rules. */
+export function runtimeAccess(
+  access: AccessConfig,
+  env: PersonalAccessEnv,
+  provider: string,
+): AccessConfig {
+  if (provider !== 'google') return access;
+  return {
+    ...access,
+    operators: parseEmailAllowlist(env.FLAREWATCH_ADMIN_EMAILS),
+    members: parseEmailAllowlist(env.FLAREWATCH_ALLOWED_EMAILS),
+    audiences: {},
+  };
 }

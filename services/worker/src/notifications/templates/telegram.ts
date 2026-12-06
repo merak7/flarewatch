@@ -7,7 +7,7 @@ export function telegramTemplate(ctx: TemplateContext): TemplateOutput {
   const status = escapeHtml(statusText(ctx));
 
   const lines: string[] = [
-    `${emoji} <b>${escapeHtml(ctx.monitorName)}</b>${reminderNote(ctx)}`,
+    `[FlareWatch] ${emoji} <b>${escapeHtml(ctx.monitorName)}</b>${reminderNote(ctx)}`,
     '',
     `<b>Status:</b> ${status}`,
     `<b>Duration:</b> ${ctx.downtimeMinutes} minutes`,

@@ -34,7 +34,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const session = await loadQuery(context.queryClient, sessionQuery());
     // The server enforces this too; here it covers client-side navigation after sign-out.
     if (session.privateOnly && session.viewer === 'visitor' && location.pathname !== '/login') {
-      throw redirect({ to: '/login' });
+      const next =
+        location.pathname === '/private/settings'
+          ? '/private/settings'
+          : location.pathname === '/private'
+            ? '/private'
+            : undefined;
+      throw redirect({ to: '/login', search: { ...(next && { next }) } });
     }
     return { session };
   },

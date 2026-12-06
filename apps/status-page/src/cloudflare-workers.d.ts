@@ -6,6 +6,8 @@ declare namespace Cloudflare {
     FLAREWATCH_AUTH_SECRET?: string;
     /** JSON object of each provider's client secret, keyed by provider id. */
     FLAREWATCH_OIDC_SECRETS?: string;
+    FLAREWATCH_ADMIN_EMAILS?: string;
+    FLAREWATCH_ALLOWED_EMAILS?: string;
     MONITOR_WORKER?: Fetcher;
     SUBSCRIBE_RATE_LIMIT?: RateLimit;
     TURNSTILE_SECRET?: string;

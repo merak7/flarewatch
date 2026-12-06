@@ -32,6 +32,9 @@ catalog:
   vite-plus: 1.8.0
 overrides:
   vite@*: 'catalog:'
+  cross-spawn@7: 7.1.1
+  minimatch@10: 11.0.10
+  ws@8: 8.23.0
 peerDependencyRules:
   allowAny:
     - vite

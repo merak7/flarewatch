@@ -5,11 +5,23 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PAGE_CONTAINER_CLASSES } from '@/lib/constants';
 import { usePageHydrated } from '@/lib/hooks/use-page-hydration';
 
+type LoginSearch = { error?: string; next?: '/private' | '/private/settings' };
+
 export const Route = createFileRoute('/login')({
-  validateSearch: (search): { error?: string } =>
-    typeof search.error === 'string' ? { error: search.error } : {},
-  beforeLoad: ({ context }) => {
-    if (context.session.viewer !== 'visitor') throw redirect({ to: '/' });
+  validateSearch: (search): LoginSearch => ({
+    ...(typeof search.error === 'string' && { error: search.error }),
+    ...((search.next === '/private' || search.next === '/private/settings') && {
+      next: search.next,
+    }),
+  }),
+  beforeLoad: ({ context, search }) => {
+    if (search.next) {
+      if (!context.session.googleAccess) return;
+      if (search.next === '/private/settings') throw redirect({ to: '/private/settings' });
+      throw redirect({ to: '/private' });
+    } else if (context.session.viewer !== 'visitor') {
+      throw redirect({ to: '/' });
+    }
   },
   component: LoginPage,
 });
@@ -17,7 +29,7 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   usePageHydrated();
   const { session } = Route.useRouteContext();
-  const { error } = Route.useSearch();
+  const { error, next } = Route.useSearch();
 
   if (!session.canSignIn) {
     return (
@@ -34,8 +46,9 @@ function LoginPage() {
   return (
     <SignInForm
       privateOnly={session.privateOnly}
-      passwordSignIn={session.passwordSignIn}
-      providers={session.providers}
+      passwordSignIn={!next && session.passwordSignIn}
+      providers={next ? session.providers.filter(({ id }) => id === 'google') : session.providers}
+      next={next}
       error={error}
     />
   );

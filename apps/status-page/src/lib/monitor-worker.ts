@@ -256,3 +256,13 @@ export async function fetchSubscriberCount(): Promise<number> {
     throw new Error('Monitor worker sent an invalid subscriber count');
   return result.count;
 }
+
+export async function requestPersonalNotifications(
+  email: string,
+  command: import('@flarewatch/shared').PersonalCommand,
+): Promise<Response> {
+  return callMonitorWorker('/personal-notifications', {
+    method: 'POST',
+    body: JSON.stringify({ email, command }),
+  });
+}

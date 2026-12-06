@@ -41,6 +41,14 @@ export function Header({ config, subscribers, session, visitorView }: HeaderProp
             )}
 
             <Link
+              to="/private"
+              search={{}}
+              preload={false}
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              Private dashboard
+            </Link>
+            <Link
               to="/history"
               className={cn(
                 buttonVariants({ variant: 'ghost', size: 'sm' }),

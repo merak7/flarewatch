@@ -26,6 +26,11 @@ const E2E_ADMIN_AUTH_SECRET = JSON.stringify({
   hash: '8drBsSZBJKVwUgda2cPGEVYigJjx6mu1-J_iUCB1rrs',
 });
 
+const e2eAllowlists = {
+  FLAREWATCH_ADMIN_EMAILS: '["operator@e2e.test"]',
+  FLAREWATCH_ALLOWED_EMAILS: '["member@e2e.test"]',
+};
+
 const MINUTE_SECONDS = 60;
 const HOUR_SECONDS = 60 * MINUTE_SECONDS;
 const DAY_SECONDS = 24 * HOUR_SECONDS;
@@ -42,6 +47,7 @@ const wranglerConfig = {
   ...parsedWranglerConfig,
   vars: {
     ...existingVars,
+    ...e2eAllowlists,
     FLAREWATCH_ADMIN_BASIC_AUTH: E2E_ADMIN_AUTH_SECRET,
     FLAREWATCH_AUTH_SECRET: 'e2e-sign-in-cookie-secret',
   },
@@ -62,7 +68,7 @@ const workerConfig = {
   durable_objects: { bindings: [{ name: 'MONITOR_HUB', class_name: 'MonitorHub' }] },
   migrations: [{ tag: 'v1', new_sqlite_classes: ['MonitorHub'] }],
   // A known secret and the limiter, so a test can send the pings a job sends.
-  vars: { HEARTBEAT_SECRET: 'e2e-heartbeat-secret' },
+  vars: { ...e2eAllowlists, HEARTBEAT_SECRET: 'e2e-heartbeat-secret' },
   ratelimits: [
     { name: 'HEARTBEAT_RATE_LIMIT', namespace_id: '1001', simple: { limit: 30, period: 60 } },
   ],

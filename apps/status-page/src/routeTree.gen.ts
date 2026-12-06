@@ -14,6 +14,7 @@ import { Route as FeedDotatomRouteImport } from './routes/feed[.]atom'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as PrivateRouteImport } from './routes/private'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as ApiBadgeRouteImport } from './routes/api/badge'
 import { Route as ApiBadgeDotsvgRouteImport } from './routes/api/badge[.]svg'
@@ -24,6 +25,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as EmbedMonitorIdRouteImport } from './routes/embed.$monitorId'
 import { Route as MonitorsMonitorIdRouteImport } from './routes/monitors.$monitorId'
 import { Route as PingSplatRouteImport } from './routes/ping.$'
+import { Route as PrivateSettingsRouteImport } from './routes/private_.settings'
 import { Route as SubscribeConfirmRouteImport } from './routes/subscribe.confirm'
 import { Route as SubscribeUnsubscribeRouteImport } from './routes/subscribe.unsubscribe'
 import { Route as ApiAdminAckRouteImport } from './routes/api/admin/ack'
@@ -55,6 +57,11 @@ const LoginRoute = LoginRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivateRoute = PrivateRouteImport.update({
+  id: '/private',
+  path: '/private',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubscribeRoute = SubscribeRouteImport.update({
@@ -107,6 +114,11 @@ const PingSplatRoute = PingSplatRouteImport.update({
   path: '/ping/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivateSettingsRoute = PrivateSettingsRouteImport.update({
+  id: '/private_/settings',
+  path: '/private/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubscribeConfirmRoute = SubscribeConfirmRouteImport.update({
   id: '/confirm',
   path: '/confirm',
@@ -149,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -159,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -173,6 +187,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -183,6 +198,7 @@ export interface FileRoutesByTo {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -198,6 +214,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -208,6 +225,7 @@ export interface FileRoutesById {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private_/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -224,6 +242,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -234,6 +253,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -248,6 +268,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -258,6 +279,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -272,6 +294,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -282,6 +305,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private_/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -297,6 +321,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  PrivateRoute: typeof PrivateRoute
   SubscribeRoute: typeof SubscribeRouteWithChildren
   ApiBadgeRoute: typeof ApiBadgeRoute
   ApiBadgeDotsvgRoute: typeof ApiBadgeDotsvgRoute
@@ -307,6 +332,7 @@ export interface RootRouteChildren {
   EmbedMonitorIdRoute: typeof EmbedMonitorIdRoute
   MonitorsMonitorIdRoute: typeof MonitorsMonitorIdRoute
   PingSplatRoute: typeof PingSplatRoute
+  PrivateSettingsRoute: typeof PrivateSettingsRoute
   ApiAdminAckRoute: typeof ApiAdminAckRoute
   ApiAdminAnnouncementsRoute: typeof ApiAdminAnnouncementsRoute
   ApiAdminCheckRoute: typeof ApiAdminCheckRoute
@@ -349,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/private': {
+      id: '/private'
+      path: '/private'
+      fullPath: '/private'
+      preLoaderRoute: typeof PrivateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/subscribe': {
@@ -419,6 +452,13 @@ declare module '@tanstack/react-router' {
       path: '/ping/$'
       fullPath: '/ping/$'
       preLoaderRoute: typeof PingSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/private_/settings': {
+      id: '/private_/settings'
+      path: '/private/settings'
+      fullPath: '/private/settings'
+      preLoaderRoute: typeof PrivateSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/subscribe/confirm': {
@@ -493,6 +533,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  PrivateRoute: PrivateRoute,
   SubscribeRoute: SubscribeRouteWithChildren,
   ApiBadgeRoute: ApiBadgeRoute,
   ApiBadgeDotsvgRoute: ApiBadgeDotsvgRoute,
@@ -503,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedMonitorIdRoute: EmbedMonitorIdRoute,
   MonitorsMonitorIdRoute: MonitorsMonitorIdRoute,
   PingSplatRoute: PingSplatRoute,
+  PrivateSettingsRoute: PrivateSettingsRoute,
   ApiAdminAckRoute: ApiAdminAckRoute,
   ApiAdminAnnouncementsRoute: ApiAdminAnnouncementsRoute,
   ApiAdminCheckRoute: ApiAdminCheckRoute,

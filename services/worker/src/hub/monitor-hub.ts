@@ -1,3 +1,5 @@
+import type { PersonalCommand } from '@flarewatch/shared';
+import { PersonalNotifications } from './personal-notifications';
 import { FailureStreakState, stepFailureStreak } from './failure-streak';
 import { DurableObject } from 'cloudflare:workers';
 import { initialRunStatus } from '@flarewatch/shared/initial-run';
@@ -87,6 +89,7 @@ export class MonitorHub extends DurableObject<Env> {
   private readonly incidents: Incidents;
   private readonly alerts: Alerts;
   private readonly subscribers: Subscribers;
+  private readonly personal: PersonalNotifications;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -95,6 +98,7 @@ export class MonitorHub extends DurableObject<Env> {
     this.incidents = new Incidents(this.sql);
     this.alerts = new Alerts(this.sql);
     this.subscribers = new Subscribers(this.sql);
+    this.personal = new PersonalNotifications(this.sql, env);
   }
 
   claimInitialCheck(nowMs: number): boolean {
@@ -120,6 +124,7 @@ export class MonitorHub extends DurableObject<Env> {
     policy?: AlertPolicy,
     subscribers = false,
     page?: Pick<PageConfig, 'subscribers' | 'visibility'>,
+    personalSkipIds: string[] = [],
   ): { updates: IncidentUpdate[]; alerts: Alert[] } {
     return this.sql.transaction(() => {
       const [last] = this.sql.exec<{ value: string; runs: number; latest: string }>(
@@ -367,6 +372,24 @@ export class MonitorHub extends DurableObject<Env> {
             policy,
           )
         : [];
+      const personalUpdates = new Map(
+        updates
+          .filter(({ changeType }) => changeType === 'down' || changeType === 'up')
+          .map((update) => [update.monitorId, update.changeType]),
+      );
+      this.personal.enqueue(
+        records.flatMap(({ monitor }) => {
+          const change = personalUpdates.get(monitor.id);
+          if (
+            !change ||
+            personalSkipIds.includes(monitor.id) ||
+            activeMaintenances.some((maintenance) => coversMonitor(maintenance, monitor.id))
+          )
+            return [];
+          return [{ name: monitor.name, kind: change === 'down' ? 'down' : 'recovered' }];
+        }),
+        now,
+      );
       if (subscribers) {
         const monitors = records.map(({ monitor }) => monitor);
         const enqueue = (event: Alert) => {
@@ -395,6 +418,14 @@ export class MonitorHub extends DurableObject<Env> {
       if (!policy) this.sql.exec('DELETE FROM pending_recoveries');
       return { updates, alerts: [...alerts, ...warningAlerts] };
     });
+  }
+
+  personalSettings(email: string, command: PersonalCommand) {
+    return this.personal.command(email, command, Math.floor(Date.now() / 1000));
+  }
+
+  drainPersonalNotifications(): Promise<void> {
+    return this.personal.drain(Math.floor(Date.now() / 1000));
   }
 
   subscribe(email: string, now: number, maxSubscribers = defaultMaxSubscribers()): boolean {
