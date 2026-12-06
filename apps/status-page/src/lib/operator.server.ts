@@ -220,3 +220,21 @@ export async function endSession(env: Cloudflare.Env, request: Request): Promise
     await env.FLAREWATCH_STATE?.delete(sessionKey(sessionId));
   }
 }
+
+/** Personal settings are available only to currently authorized Google identities. */
+export async function requireGoogleEmail(
+  env: Cloudflare.Env,
+  request: Request,
+): Promise<string> {
+  const identity = await resolveIdentity(env, request);
+  if (
+    identity?.kind !== 'provider' ||
+    identity.provider !== 'google' ||
+    !identity.emailVerified ||
+    !identity.email ||
+    !principalFor(runtimeAccess(accessConfig, env), identity)
+  ) {
+    throw new Error('Not authenticated');
+  }
+  return identity.email.toLowerCase();
+}
