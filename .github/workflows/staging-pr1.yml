@@ -99,7 +99,7 @@ jobs:
             process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(values).filter(([,v]) => v))));
           ' | vp exec --filter status-page -- wrangler secret bulk --config dist/server/wrangler.json
 
-          for key in FLAREWATCH_OIDC_SECRETS FLAREWATCH_TELEGRAM_BOT_TOKEN FLAREWATCH_PERSONAL_EMAIL_FROM RESEND_API_KEY; do
+          for key in FLAREWATCH_OIDC_SECRETS FLAREWATCH_TELEGRAM_BOT_TOKEN FLAREWATCH_PERSONAL_EMAIL_FROM; do
             if [[ -z "${!key}" ]]; then echo "::warning::$key is not configured for staging"; fi
           done
           if [[ -z "$FLAREWATCH_ADMIN_EMAILS" && -z "$FLAREWATCH_ALLOWED_EMAILS" ]]; then

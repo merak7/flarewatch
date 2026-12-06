@@ -5,7 +5,9 @@ const PREFIX = '[FlareWatch]';
 
 export function personalAvailability(env: Env) {
   return {
-    emailAvailable: Boolean(env.RESEND_API_KEY && env.FLAREWATCH_PERSONAL_EMAIL_FROM),
+    emailAvailable: Boolean(
+      env.FLAREWATCH_PERSONAL_EMAIL_FROM && (env.PERSONAL_EMAIL || env.RESEND_API_KEY),
+    ),
     telegramAvailable: Boolean(env.FLAREWATCH_TELEGRAM_BOT_TOKEN),
   };
 }
@@ -121,8 +123,20 @@ export async function sendPersonalEmail(
   text: string,
   key: string,
 ): Promise<boolean> {
-  if (!env.RESEND_API_KEY || !env.FLAREWATCH_PERSONAL_EMAIL_FROM) return false;
+  const from = env.FLAREWATCH_PERSONAL_EMAIL_FROM;
+  if (!from) return false;
+  const message = {
+    from,
+    to: [email],
+    subject: `${PREFIX} ${text.startsWith('Test') ? 'Test notification' : 'Monitoring update'}`,
+    text: `${PREFIX} ${text}`,
+  };
   try {
+    if (env.PERSONAL_EMAIL) {
+      await env.PERSONAL_EMAIL.send(message);
+      return true;
+    }
+    if (!env.RESEND_API_KEY) return false;
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       redirect: 'manual',
@@ -131,12 +145,7 @@ export async function sendPersonalEmail(
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         'Idempotency-Key': `personal/${key}`,
       },
-      body: JSON.stringify({
-        from: env.FLAREWATCH_PERSONAL_EMAIL_FROM,
-        to: [email],
-        subject: `${PREFIX} ${text.startsWith('Test') ? 'Test notification' : 'Monitoring update'}`,
-        text: `${PREFIX} ${text}`,
-      }),
+      body: JSON.stringify(message),
       signal: AbortSignal.timeout(5_000),
     });
     const data: unknown = response.ok ? await response.json() : null;

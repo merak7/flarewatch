@@ -31,6 +31,9 @@ PUBLIC_ORIGIN = "https://flarewatch-staging-pr1.mail4b747.workers.dev"
 name = "HEARTBEAT_RATE_LIMIT"
 namespace_id = "2111"
 simple = { limit = 30, period = 60 }
+
+[[send_email]]
+name = "PERSONAL_EMAIL"
 TOML
 
 cp packages/config/src/staging/worker.ts packages/config/src/worker.ts

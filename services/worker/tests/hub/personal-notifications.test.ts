@@ -311,3 +311,49 @@ it('limits guesses for each numeric Telegram code and keeps outstanding legacy c
     hub.personalSettings(bob, { action: 'telegram-confirm', code: oldCode }),
   ).resolves.toMatchObject({ settings: { telegramLinked: true } });
 });
+
+it('uses native Cloudflare Email Sending for tests and alerts without a Resend key', async () => {
+  const send = vi.fn(async () => ({}));
+  const { hub } = createHub(undefined, {
+    FLAREWATCH_ALLOWED_EMAILS: JSON.stringify([alice]),
+    FLAREWATCH_PERSONAL_EMAIL_FROM: 'alerts@example.test',
+    PERSONAL_EMAIL: { send },
+  });
+
+  await expect(
+    hub.personalSettings(alice, { action: 'test', channel: 'email' }),
+  ).resolves.toMatchObject({ settings: { emailAvailable: true } });
+  await hub.personalSettings(alice, {
+    action: 'save',
+    preferences: { emailEnabled: true, telegramEnabled: false, events: ['down'] },
+  });
+  hub.record(1000, outage);
+  await hub.drainPersonalNotifications();
+
+  expect(send).toHaveBeenNthCalledWith(1, {
+    from: 'alerts@example.test',
+    to: [alice],
+    subject: '[FlareWatch] Test notification',
+    text: '[FlareWatch] Test notification from your FlareWatch settings.',
+  });
+  expect(send).toHaveBeenNthCalledWith(2, {
+    from: 'alerts@example.test',
+    to: [alice],
+    subject: '[FlareWatch] Monitoring update',
+    text: '[FlareWatch] Down · Internal Website',
+  });
+  expect(requests).toHaveLength(0);
+});
+
+it('keeps the configured Cloudflare channel when a send fails, without falling back to Resend', async () => {
+  const send = vi.fn(async () => {
+    throw new Error('Provider rejected the email');
+  });
+  const { hub } = createHub(undefined, { ...env, PERSONAL_EMAIL: { send } });
+
+  await expect(
+    hub.personalSettings(alice, { action: 'test', channel: 'email' }),
+  ).resolves.toMatchObject({ status: 502 });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(0);
+});

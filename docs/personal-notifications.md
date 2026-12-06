@@ -22,9 +22,17 @@ Workers' local configuration with separate test credentials.
 | `FLAREWATCH_OIDC_SECRETS`        | Status page | JSON object with the Google OAuth client secret under `google`       |
 | `FLAREWATCH_ADMIN_EMAILS`        | Both        | JSON array of exact Google addresses with the operator role          |
 | `FLAREWATCH_ALLOWED_EMAILS`      | Both        | JSON array of exact Google addresses with the member role            |
-| `FLAREWATCH_PERSONAL_EMAIL_FROM` | Monitoring  | Resend-verified sender address                                       |
-| `RESEND_API_KEY`                 | Monitoring  | Resend API key allowed to send from the verified domain              |
+| `FLAREWATCH_PERSONAL_EMAIL_FROM` | Monitoring  | Sender on a Cloudflare Email Service domain                          |
+| `RESEND_API_KEY`                 | Monitoring  | Optional Resend key for deployments without the native binding       |
 | `FLAREWATCH_TELEGRAM_BOT_TOKEN`  | Monitoring  | Existing token for `@AlliothUptime_bot`                              |
+
+The monitoring Worker uses the `PERSONAL_EMAIL` binding for Cloudflare Email Sending.
+Set `FLAREWATCH_PERSONAL_EMAIL_FROM` to an address on a domain onboarded to Email Service.
+On Workers Free, verify each receiving address in Cloudflare's Destination Addresses. The
+verified Google sign-in address must match that destination. Workers Paid supports sending
+to other addresses, subject to the FlareWatch allowlist. A deployment without the binding
+can still use a Resend key and a Resend-verified sender. A configured Cloudflare binding
+never falls back on a failed send, because a second provider could duplicate the message.
 
 Register the exact HTTPS status-page URL ending in `/auth/callback` as a Google redirect URI
 for the client in `packages/config/src/access.ts`. Prefer identities whose email Google is
