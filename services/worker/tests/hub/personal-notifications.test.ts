@@ -3,6 +3,12 @@ import { isJsonObject, type Monitor } from '@flarewatch/shared';
 import type { Env } from '../../src/env';
 import { createHub } from '../helpers/hub';
 import { down, up } from '../helpers/check-records';
+import {
+  sendPersonalEmail,
+  sendPersonalTelegram,
+  verifyPersonalBot,
+  checkPersonalTelegramChat,
+} from '../../src/notifications/personal-delivery';
 
 const alice = 'alice@example.test';
 const bob = 'bob@example.test';
@@ -253,4 +259,19 @@ it('checks a private chat while code sending is rate-limited without consuming l
       .prepare("SELECT count FROM personal_limits WHERE key = 'link-hour:alice@example.test'")
       .get(),
   ).toMatchObject({ count: 1 });
+});
+
+it('rejects provider redirects without following them using the Workers redirect mode', async () => {
+  const fetcher = vi.fn(
+    async (_url: string, _init?: RequestInit) =>
+      new Response(null, { status: 302, headers: { Location: 'https://other.example.test/' } }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const token = 'test-token';
+  await expect(verifyPersonalBot(token)).resolves.not.toBeNull();
+  await expect(checkPersonalTelegramChat(token, '101')).resolves.not.toBeNull();
+  await expect(sendPersonalTelegram(token, '101', 'Test')).resolves.not.toBeNull();
+  await expect(sendPersonalEmail(env, alice, 'Test', 'redirect-test')).resolves.toBe(false);
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher.mock.calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
 });

@@ -13,7 +13,7 @@ export function personalAvailability(env: Env) {
 export async function verifyPersonalBot(token: string): Promise<string | null> {
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5_000),
     });
     if (response.status === 401 || response.status === 404)
@@ -64,7 +64,7 @@ export async function checkPersonalTelegramChat(
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId }),
       signal: AbortSignal.timeout(5_000),
@@ -87,7 +87,7 @@ export async function sendPersonalTelegram(
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
@@ -119,7 +119,7 @@ export async function sendPersonalEmail(
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
