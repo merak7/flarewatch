@@ -203,6 +203,7 @@ export async function runChecks(
     policy,
     subscribers,
     deps.pageConfig ?? {},
+    config.notification?.skipNotificationIds ?? [],
   );
   const monitors = new Map(config.monitors.map((monitor) => [monitor.id, monitor]));
 
@@ -399,7 +400,12 @@ const Worker = {
   },
 
   async scheduled(event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
-    await runChecks(env, defaultWorkerDeps, event.scheduledTime);
+    try {
+      await runChecks(env, defaultWorkerDeps, event.scheduledTime);
+    } finally {
+      if (env.FLAREWATCH_TELEGRAM_BOT_TOKEN || env.FLAREWATCH_PERSONAL_EMAIL_FROM)
+        await getHub(env).drainPersonalNotifications();
+    }
   },
 };
 

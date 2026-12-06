@@ -2,7 +2,12 @@ import type { RequestServerOptions, RequestServerResult } from '@tanstack/react-
 import { jsonError } from '@/lib/admin-http';
 import { verifyBasicAuthHeader } from '@/lib/auth-secret';
 import { resolveRuntimeEnv } from '@/lib/runtime-env';
-import { isSignInConfigured, overSignInLimit, resolveViewer } from '@/lib/operator.server';
+import {
+  googleEmail,
+  isSignInConfigured,
+  overSignInLimit,
+  resolveViewer,
+} from '@/lib/operator.server';
 import { getConfig, isPrivateOnly } from '@/lib/config';
 import { cspNonce } from './csp-nonce';
 
@@ -74,7 +79,17 @@ export async function authMiddlewareServer(
     );
   }
   // What a signed-in person or an admin script sees must never be stored by a shared cache.
-  if (pathname.startsWith('/api/admin') || (await resolveViewer(env, opts.request)) !== 'visitor') {
+  if (
+    pathname.startsWith('/auth/') ||
+    pathname === '/private' ||
+    pathname.startsWith('/private/')
+  ) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+  } else if (
+    pathname.startsWith('/api/admin') ||
+    (await resolveViewer(env, opts.request)) !== 'visitor'
+  ) {
     response.headers.set('Cache-Control', 'private, no-store');
   }
   return result;
@@ -135,11 +150,16 @@ async function authorize(opts: RequestServerOptions<any, any>): Promise<Middlewa
 
   if (
     (pathname === '/private' || pathname.startsWith('/private/')) &&
-    (await resolveViewer(env, request)) === 'visitor'
+    !(await googleEmail(env, request))
   ) {
+    const login = new URL('/login', request.url);
+    login.searchParams.set(
+      'next',
+      pathname === '/private/settings' ? '/private/settings' : '/private',
+    );
     return new Response(null, {
       status: 302,
-      headers: { Location: new URL('/login', request.url).href, 'Cache-Control': 'private, no-store' },
+      headers: { Location: login.href, 'Cache-Control': 'private, no-store' },
     });
   }
 

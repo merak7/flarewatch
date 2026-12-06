@@ -117,11 +117,17 @@ async function resolveIdentity(env: Cloudflare.Env, request: Request): Promise<I
 export async function resolvePrincipal(
   env: Cloudflare.Env,
   request: Request,
-  access: AccessConfig = runtimeAccess(accessConfig, env),
+  access: AccessConfig = accessConfig,
 ): Promise<Principal | null> {
   if (!isSignInConfigured(env, access)) return import.meta.env.DEV ? { role: 'operator' } : null;
   const identity = await resolveIdentity(env, request);
-  return identity && principalFor(access, identity);
+  return (
+    identity &&
+    principalFor(
+      identity.kind === 'provider' ? runtimeAccess(access, env, identity.provider) : access,
+      identity,
+    )
+  );
 }
 
 export async function resolveViewer(env: Cloudflare.Env, request: Request): Promise<Viewer> {
@@ -221,20 +227,20 @@ export async function endSession(env: Cloudflare.Env, request: Request): Promise
   }
 }
 
-/** Personal settings are available only to currently authorized Google identities. */
-export async function requireGoogleEmail(
+/** Only a verified Google identity with a current allowlist role can use the private area. */
+export async function googleEmail(
   env: Cloudflare.Env,
   request: Request,
-): Promise<string> {
+  access: AccessConfig = accessConfig,
+): Promise<string | null> {
   const identity = await resolveIdentity(env, request);
   if (
     identity?.kind !== 'provider' ||
     identity.provider !== 'google' ||
     !identity.emailVerified ||
     !identity.email ||
-    !principalFor(runtimeAccess(accessConfig, env), identity)
-  ) {
-    throw new Error('Not authenticated');
-  }
+    !principalFor(runtimeAccess(access, env, 'google'), identity)
+  )
+    return null;
   return identity.email.toLowerCase();
 }

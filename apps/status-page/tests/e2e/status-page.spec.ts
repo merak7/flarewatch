@@ -134,7 +134,7 @@ test('seeded dashboard matches monitor data and supports collapse interactions',
   await expect(page).toHaveTitle(/FlareWatch/);
   await expect(page.getByRole('banner').getByRole('link', { name: /FlareWatch/ })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(nav.getByRole('link')).toHaveText(['History']);
+  await expect(nav.getByRole('link')).toHaveText(['Private dashboard', 'History']);
   await expect(nav.getByRole('link', { name: 'History' })).not.toHaveAttribute('aria-current');
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'GitHub', exact: true }),

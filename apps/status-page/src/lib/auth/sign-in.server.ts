@@ -44,9 +44,10 @@ function clientSecret(env: Cloudflare.Env, providerId: string): string | undefin
   }
 }
 
-function toLogin(request: Request, error: string): Response {
+function toLogin(request: Request, error: string, next?: string): Response {
   const url = new URL('/login', request.url);
   url.searchParams.set('error', error);
+  if (next === '/private' || next === '/private/settings') url.searchParams.set('next', next);
   const headers = new Headers({ Location: url.toString() });
   headers.append('Set-Cookie', flowCookie(request, '', 0));
   return new Response(null, { status: 302, headers });
@@ -56,7 +57,7 @@ function toLogin(request: Request, error: string): Response {
 export async function startSignIn(
   request: Request,
   providerId: string,
-  { env, access = runtimeAccess(accessConfig, env), fetch: fetchFn = fetch }: SignInDeps,
+  { env, access = accessConfig, fetch: fetchFn = fetch }: SignInDeps,
 ): Promise<Response> {
   const provider = findProvider(access, providerId);
   if (!provider) return new Response('Not Found', { status: 404 });
@@ -64,6 +65,9 @@ export async function startSignIn(
   if (!secret) return new Response('FLAREWATCH_AUTH_SECRET is not set', { status: 500 });
 
   const url = new URL(request.url);
+  const returnTo = safeReturnTo(
+    url.searchParams.get('next') ?? (provider.id === 'google' ? '/private' : '/'),
+  );
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken();
@@ -83,7 +87,7 @@ export async function startSignIn(
       state,
       nonce,
       verifier,
-      returnTo: safeReturnTo(url.searchParams.get('next') ?? '/private'),
+      returnTo,
       expiresAt: Math.floor(Date.now() / 1000) + FLOW_TTL_SECONDS,
     });
     return new Response(null, {
@@ -92,7 +96,7 @@ export async function startSignIn(
     });
   } catch (error) {
     console.warn('Sign-in could not start', { provider: provider.id, error: String(error) });
-    return toLogin(request, 'provider');
+    return toLogin(request, 'provider', returnTo);
   }
 }
 
@@ -102,7 +106,7 @@ function escapeHtml(value: string): string {
 
 export async function finishSignIn(
   request: Request,
-  { env, access = runtimeAccess(accessConfig, env), fetch: fetchFn = fetch }: SignInDeps,
+  { env, access = accessConfig, fetch: fetchFn = fetch }: SignInDeps,
 ): Promise<Response> {
   const url = new URL(request.url);
   const secret = env.FLAREWATCH_AUTH_SECRET;
@@ -110,11 +114,12 @@ export async function finishSignIn(
   const nowSeconds = Math.floor(Date.now() / 1000);
   const flow = secret && sealed ? await openFlow(secret, sealed, nowSeconds) : null;
   // The state ties this answer to a sign-in this browser started.
-  if (!flow || url.searchParams.get('state') !== flow.state) return toLogin(request, 'expired');
+  if (!flow || url.searchParams.get('state') !== flow.state)
+    return toLogin(request, 'expired', flow?.returnTo);
 
   const provider = findProvider(access, flow.provider);
   const code = url.searchParams.get('code');
-  if (!provider || !code) return toLogin(request, 'provider');
+  if (!provider || !code) return toLogin(request, 'provider', flow.returnTo);
 
   let identity;
   try {
@@ -133,12 +138,13 @@ export async function finishSignIn(
   } catch (error) {
     if (!(error instanceof SignInError)) throw error;
     console.warn('Sign-in failed', { provider: provider.id, error: error.message });
-    return toLogin(request, 'provider');
+    return toLogin(request, 'provider', flow.returnTo);
   }
 
-  if (!principalFor(access, identity)) return toLogin(request, 'denied');
+  if (!principalFor(runtimeAccess(access, env, provider.id), identity))
+    return toLogin(request, 'denied', flow.returnTo);
   // Each sign-in writes a session to KV, whose free allowance is 1,000 writes a day.
-  if (await overSignInLimit(env, request)) return toLogin(request, 'limited');
+  if (await overSignInLimit(env, request)) return toLogin(request, 'limited', flow.returnTo);
   const kv = env.FLAREWATCH_STATE;
   if (!kv) return new Response('FLAREWATCH_STATE binding not found', { status: 500 });
 

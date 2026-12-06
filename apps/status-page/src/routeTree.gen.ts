@@ -25,6 +25,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as EmbedMonitorIdRouteImport } from './routes/embed.$monitorId'
 import { Route as MonitorsMonitorIdRouteImport } from './routes/monitors.$monitorId'
 import { Route as PingSplatRouteImport } from './routes/ping.$'
+import { Route as PrivateSettingsRouteImport } from './routes/private_.settings'
 import { Route as SubscribeConfirmRouteImport } from './routes/subscribe.confirm'
 import { Route as SubscribeUnsubscribeRouteImport } from './routes/subscribe.unsubscribe'
 import { Route as ApiAdminAckRouteImport } from './routes/api/admin/ack'
@@ -113,6 +114,11 @@ const PingSplatRoute = PingSplatRouteImport.update({
   path: '/ping/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivateSettingsRoute = PrivateSettingsRouteImport.update({
+  id: '/private_/settings',
+  path: '/private/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubscribeConfirmRoute = SubscribeConfirmRouteImport.update({
   id: '/confirm',
   path: '/confirm',
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/embed/$monitorId': typeof EmbedMonitorIdRoute
   '/monitors/$monitorId': typeof MonitorsMonitorIdRoute
   '/ping/$': typeof PingSplatRoute
+  '/private_/settings': typeof PrivateSettingsRoute
   '/subscribe/confirm': typeof SubscribeConfirmRoute
   '/subscribe/unsubscribe': typeof SubscribeUnsubscribeRoute
   '/api/admin/ack': typeof ApiAdminAckRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -294,6 +305,7 @@ export interface FileRouteTypes {
     | '/embed/$monitorId'
     | '/monitors/$monitorId'
     | '/ping/$'
+    | '/private_/settings'
     | '/subscribe/confirm'
     | '/subscribe/unsubscribe'
     | '/api/admin/ack'
@@ -320,6 +332,7 @@ export interface RootRouteChildren {
   EmbedMonitorIdRoute: typeof EmbedMonitorIdRoute
   MonitorsMonitorIdRoute: typeof MonitorsMonitorIdRoute
   PingSplatRoute: typeof PingSplatRoute
+  PrivateSettingsRoute: typeof PrivateSettingsRoute
   ApiAdminAckRoute: typeof ApiAdminAckRoute
   ApiAdminAnnouncementsRoute: typeof ApiAdminAnnouncementsRoute
   ApiAdminCheckRoute: typeof ApiAdminCheckRoute
@@ -441,6 +454,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PingSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/private_/settings': {
+      id: '/private_/settings'
+      path: '/private/settings'
+      fullPath: '/private/settings'
+      preLoaderRoute: typeof PrivateSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/subscribe/confirm': {
       id: '/subscribe/confirm'
       path: '/confirm'
@@ -524,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedMonitorIdRoute: EmbedMonitorIdRoute,
   MonitorsMonitorIdRoute: MonitorsMonitorIdRoute,
   PingSplatRoute: PingSplatRoute,
+  PrivateSettingsRoute: PrivateSettingsRoute,
   ApiAdminAckRoute: ApiAdminAckRoute,
   ApiAdminAnnouncementsRoute: ApiAdminAnnouncementsRoute,
   ApiAdminCheckRoute: ApiAdminCheckRoute,

@@ -6,6 +6,10 @@ import type { MonitorHub } from './hub/monitor-hub';
 
 export interface Env {
   RESEND_API_KEY?: string;
+  FLAREWATCH_PERSONAL_EMAIL_FROM?: string;
+  FLAREWATCH_TELEGRAM_BOT_TOKEN?: string;
+  FLAREWATCH_ADMIN_EMAILS?: string;
+  FLAREWATCH_ALLOWED_EMAILS?: string;
   ALERT_EMAIL?: AlertEmailBinding;
   SUBSCRIBER_EMAIL?: SubscriberEmailBinding;
   SUBSCRIBER_SECRET?: string;

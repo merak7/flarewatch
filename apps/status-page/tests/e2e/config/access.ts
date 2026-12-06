@@ -2,6 +2,7 @@ import type { AccessConfig } from '@flarewatch/shared';
 
 export const accessConfig: AccessConfig = {
   providers: [
+    { id: 'google', name: 'Google', issuer: 'http://127.0.0.1:3102', clientId: 'flarewatch-e2e' },
     { id: 'test-id', name: 'Test ID', issuer: 'http://127.0.0.1:3102', clientId: 'flarewatch-e2e' },
   ],
   operators: ['operator@e2e.test'],

@@ -4,10 +4,17 @@ import { getConfig, isPrivateOnly } from './config';
 import { resolveRuntimeEnv } from './runtime-env';
 import { getRequest } from '@tanstack/react-start/server';
 import { accessConfig } from '@flarewatch/config/access';
-import { getViewer, isSignInConfigured, signedInAs, type Viewer } from './operator.server';
+import {
+  getViewer,
+  googleEmail,
+  isSignInConfigured,
+  signedInAs,
+  type Viewer,
+} from './operator.server';
 
 export type Session = {
   viewer: Viewer;
+  googleAccess?: boolean;
   /** Who is signed in; null for visitors and in dev without sign-in. */
   name: string | null;
   /** Tells two sign-ins with the same name apart. */
@@ -27,6 +34,7 @@ export const getSessionServerFn = createServerFn({ method: 'GET' }).handler(
     const passwordName = secret ? (parseAuthSecret(secret)?.username ?? null) : null;
     return {
       viewer,
+      googleAccess: viewer !== 'visitor' && Boolean(await googleEmail(env, getRequest())),
       name: viewer === 'visitor' ? null : (signedIn?.name ?? passwordName),
       signedInAt: signedIn?.since ?? null,
       canSignIn: isSignInConfigured(env),

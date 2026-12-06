@@ -7,29 +7,39 @@ import { AnnouncementBanner } from '@/components/announcements/announcement-bann
 import { PAGE_CONTAINER_CLASSES } from '@/lib/constants';
 import { snapshotQuery, uiPrefsQuery, loadQuery } from '@/lib/query/monitors.queries';
 import { useNow } from '@/lib/hooks/use-now';
+import { audienceOf, type Session } from '@/lib/session';
 import { usePageHydrated } from '@/lib/hooks/use-page-hydration';
 
 interface IndexSearch {
   kind?: MonitorKindFilter;
 }
 
+function dashboardAudience(session: Session, view: 'visitor' | undefined) {
+  return session.googleAccess && !session.privateOnly ? 'visitor' : audienceOf(session, view);
+}
+
 export const Route = createFileRoute('/')({
   validateSearch: (search): IndexSearch => ({
     kind: search.kind === 'web' || search.kind === 'jobs' ? search.kind : undefined,
   }),
-  loader: async ({ context }) => {
-    await loadQuery(context.queryClient, snapshotQuery('visitor'));
+  loaderDeps: ({ search }) => ({ view: search.view }),
+  loader: async ({ context, deps }) => {
+    await loadQuery(
+      context.queryClient,
+      snapshotQuery(dashboardAudience(context.session, deps.view)),
+    );
   },
   component: DashboardPage,
 });
 
 function DashboardPage() {
   usePageHydrated();
-  const { kind } = Route.useSearch();
+  const { kind, view } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const audience = dashboardAudience(Route.useRouteContext().session, view);
   const {
     data: { monitors, groups, state, maintenances, announcements },
-  } = useSuspenseQuery(snapshotQuery('visitor'));
+  } = useSuspenseQuery(snapshotQuery(audience));
   const { data: uiPrefs } = useSuspenseQuery(uiPrefsQuery());
   const nowMs = useNow({ serverTime: (state?.lastUpdate ?? 0) * 1000 });
 
@@ -69,7 +79,7 @@ function DashboardPage() {
             nowMs={nowMs}
             groups={groups}
             uiPrefs={uiPrefs}
-            operator={false}
+            operator={audience === 'operator'}
             kind={kind}
             onKindChange={(value) =>
               void navigate({ search: (prev) => ({ ...prev, kind: value }) })
