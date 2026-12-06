@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Announcement, Maintenance, RuntimeConfig, StatusView } from '@flarewatch/shared';
 import {
   operatorSnapshot,
+  memberSnapshot,
   publicMaintenances,
   publicView,
   toAdminMonitors,
@@ -441,4 +442,45 @@ it('strips responders and private monitor ids from visitor output', () => {
       [],
     ).state?.monitors.public?.incidents[0]?.acked_by,
   ).toBe('private@example.com');
+});
+
+it('keeps portal names and status public while showing addresses only in signed-in snapshots', () => {
+  const endpoint = 'https://portal.example.test/';
+  const monitorId = 'portal';
+  const settings: RuntimeConfig = {
+    monitors: [
+      {
+        id: monitorId,
+        name: 'Portal - UA',
+        method: 'GET',
+        target: endpoint,
+        hidePublicDetails: true,
+        tooltip: endpoint,
+      },
+    ],
+  };
+  const view: StatusView = {
+    lastUpdate: 123,
+    monitors: {
+      [monitorId]: {
+        status: 'down',
+        warning: `Warning at ${endpoint}`,
+        incidents: [{ start: [101], error: [`Cannot load ${endpoint}`] }],
+      },
+    },
+  };
+
+  const visitor = visitorSnapshot(settings, view, []);
+  expect(visitor.monitors[0]).toMatchObject({ id: monitorId, name: 'Portal - UA' });
+  expect(JSON.stringify(visitor)).not.toContain('portal.example.test');
+  expect(visitor.state?.monitors[monitorId]).toMatchObject({
+    status: 'down',
+    incidents: [{ start: [101], error: ['Check failed'] }],
+  });
+  expect(operatorSnapshot(settings, view, []).monitors[0]?.link).toBe(endpoint);
+  const member = memberSnapshot(settings, view, [], { role: 'member', groups: 'all' });
+  expect(member.monitors[0]?.link).toBe(endpoint);
+  expect(member.state?.monitors[monitorId]?.incidents[0]?.error).toContain(
+    `Cannot load ${endpoint}`,
+  );
 });

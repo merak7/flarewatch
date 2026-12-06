@@ -630,17 +630,17 @@ describe('config validation', () => {
     [{ responseHeaderEquals: { 'X-A': 1 } }, 'responseHeaderEquals values must be strings'],
     [
       { checkProxy: 'worker://local' },
-      "checkProxy must be an http(s) URL, globalping://<token> or 'vpc'",
+      "checkProxy must be an http(s) URL, a Globalping location or 'vpc'",
     ],
     [
       { checkProxy: 'globalping://' },
-      "checkProxy must be an http(s) URL, globalping://<token> or 'vpc'",
+      "checkProxy must be an http(s) URL, a Globalping location or 'vpc'",
     ],
-    [{ checkProxy: 'vpc ' }, "checkProxy must be an http(s) URL, globalping://<token> or 'vpc'"],
+    [{ checkProxy: 'vpc ' }, "checkProxy must be an http(s) URL, a Globalping location or 'vpc'"],
     [{ pingProtocol: 'udp' }, "pingProtocol must be 'tcp' or 'icmp'"],
     [
       { confirmVia: 'worker://local' },
-      "confirmVia must be an http(s) URL, globalping://<token> or 'vpc'",
+      "confirmVia must be an http(s) URL, a Globalping location or 'vpc'",
     ],
     [
       { checkProxy: 'globalping://T?magic=fra', confirmVia: 'globalping://T?magic=fra' },

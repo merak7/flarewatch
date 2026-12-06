@@ -187,6 +187,7 @@ const monitorCommon = {
   id: nonEmptyString('id').check(notProto),
   name: nonEmptyString('name'),
   private: z.optional(z.boolean({ error: 'private must be a boolean' })),
+  hidePublicDetails: z.optional(z.boolean()),
   dependsOn: z.optional(z.array(z.string(), { error: 'dependsOn must be a list of monitor ids' })),
   reminderEveryChecks: z.optional(
     z.int({ error: reminderError }).check(z.gte(MIN_REMINDER_CHECKS, { error: reminderError })),
@@ -211,21 +212,23 @@ function optionalBoolean(field: string) {
   return z.optional(z.boolean({ error: `${field} must be a boolean` }));
 }
 
-/** Where a check runs. The message never quotes the value: a Globalping URL holds a token. */
+/** Where a check runs. The message never quotes the value: a Globalping URL may hold a token. */
 function checkLocation(field: string) {
-  const error = `${field} must be an http(s) URL, globalping://<token> or 'vpc'`;
-  return z
-    .string({ error })
-    .check(
-      z.refine(
-        (value) =>
-          value === 'vpc' ||
-          (value.startsWith('globalping://')
-            ? Boolean(URL.parse(value)?.hostname)
-            : isValidHttpUrl(value)),
-        { error },
-      ),
-    );
+  const error = `${field} must be an http(s) URL, a Globalping location or 'vpc'`;
+  return z.string({ error }).check(
+    z.refine(
+      (value) => {
+        if (value === 'vpc') return true;
+        if (!value.startsWith('globalping://')) return isValidHttpUrl(value);
+        const url = URL.parse(value);
+        if (!url) return false;
+        const country = url.searchParams.get('country');
+        if (country !== null && !/^[A-Z]{2}$/.test(country)) return false;
+        return Boolean(url.hostname || country);
+      },
+      { error },
+    ),
+  );
 }
 
 const HEADERS_ERROR = 'headers must map names to strings or numbers';
@@ -314,7 +317,7 @@ const pullMonitorShape = {
           }),
         ),
       ],
-      { error: "confirmVia must be an http(s) URL, globalping://<token> or 'vpc'" },
+      { error: "confirmVia must be an http(s) URL, a Globalping location or 'vpc'" },
     ),
   ),
   confirmQuorum: z.optional(intInRange('confirmQuorum', 1, 5)),

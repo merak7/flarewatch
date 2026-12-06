@@ -36,13 +36,14 @@ type PublicView = {
   state: StatusView | null;
 };
 
-function toPublicMonitor(monitor: Monitor): PublicMonitor {
+function projectMonitor(monitor: Monitor, signedIn: boolean): PublicMonitor {
+  const hideDetails = !signedIn && monitor.hidePublicDetails;
   return {
     id: monitor.id,
     name: monitor.name,
     method: monitor.method,
-    tooltip: monitor.tooltip,
-    link: deriveMonitorLink(monitor),
+    tooltip: hideDetails ? undefined : monitor.tooltip,
+    link: hideDetails ? undefined : deriveMonitorLink(monitor),
     hideLatencyChart: 'hideLatencyChart' in monitor ? monitor.hideLatencyChart : undefined,
     isProxy: 'checkProxy' in monitor && Boolean(monitor.checkProxy),
     ...(monitor.method !== 'HEARTBEAT' &&
@@ -70,18 +71,31 @@ function deriveMonitorLink(monitor: Monitor): string | undefined {
   return undefined;
 }
 
-/** The view limited to these monitors. The raw failure reason of a job is operator only. */
-function viewOf(state: StatusView, monitorIds: Set<string>, operator: boolean): StatusView {
+/** Project the visible monitors and strip visitor-only private details before caching. */
+function viewOf(
+  state: StatusView,
+  monitorIds: Set<string>,
+  operator: boolean,
+  hiddenDetails?: Set<string>,
+): StatusView {
   const monitors: Record<string, MonitorView> = {};
   for (const [id, monitor] of Object.entries(state.monitors)) {
     if (!monitorIds.has(id)) continue;
-    const visible =
-      operator || !monitor.incidents.some((incident) => incident.acked_by !== undefined)
-        ? monitor
-        : {
-            ...monitor,
-            incidents: monitor.incidents.map(({ acked_by: _by, ...incident }) => incident),
-          };
+    const hideDetails = hiddenDetails?.has(id) ?? false;
+    const redactIncidents =
+      hideDetails ||
+      (!operator && monitor.incidents.some((incident) => incident.acked_by !== undefined));
+    const visible = redactIncidents
+      ? {
+          ...monitor,
+          incidents: monitor.incidents.map(({ acked_by: _by, ...incident }) =>
+            hideDetails
+              ? { ...incident, error: incident.error.map(() => 'Check failed') }
+              : incident,
+          ),
+          ...(hideDetails && monitor.warning !== undefined && { warning: 'Check warning' }),
+        }
+      : monitor;
     if (operator || !monitor.heartbeat) {
       monitors[id] = visible;
       continue;
@@ -102,7 +116,11 @@ function groupsOf(config: RuntimeConfig, monitorIds: Set<string>): PageConfigGro
 }
 
 export function publicView(config: RuntimeConfig, state: StatusView | null): PublicView {
-  const monitors = config.monitors.filter(isPublicMonitor).map(toPublicMonitor);
+  const published = config.monitors.filter(isPublicMonitor);
+  const monitors = published.map((monitor) => projectMonitor(monitor, false));
+  const hiddenDetails = new Set(
+    published.filter((monitor) => monitor.hidePublicDetails).map(({ id }) => id),
+  );
   const monitorIds = new Set(monitors.map((monitor) => monitor.id));
   const groups = groupsOf(config, monitorIds);
   const statusPage = config.statusPage ? { ...config.statusPage, group: groups } : undefined;
@@ -110,7 +128,7 @@ export function publicView(config: RuntimeConfig, state: StatusView | null): Pub
   return {
     monitors,
     statusPage,
-    state: state && viewOf(state, monitorIds, false),
+    state: state && viewOf(state, monitorIds, false, hiddenDetails),
   };
 }
 
@@ -160,7 +178,7 @@ export function visibleMonitorIds(config: RuntimeConfig, principal: Principal | 
 
 export function toAdminMonitors(config: RuntimeConfig): AdminMonitor[] {
   return config.monitors.map((monitor) => ({
-    ...toPublicMonitor(monitor),
+    ...projectMonitor(monitor, true),
     ...(monitor.private && { private: true }),
   }));
 }

@@ -418,3 +418,33 @@ describe('GlobalPingChecker', () => {
     });
   });
 });
+
+it('requests a probe in Ukraine without sending an empty authorization header', async () => {
+  mockCompletedMeasurement({
+    status: 'finished',
+    results: [
+      {
+        probe: { country: 'UA', city: 'Kyiv' },
+        result: { status: 'finished', statusCode: 200, timings: { total: 20 } },
+      },
+    ],
+  });
+
+  await expect(check(createMonitor({ checkProxy: 'globalping://?country=UA' }))).resolves.toEqual({
+    location: 'UA/Kyiv',
+    result: { ok: true, latency: 20 },
+  });
+  const [, request] = fetchMock.mock.calls[0] ?? [];
+  expect(request?.headers).toEqual({ 'Content-Type': 'application/json' });
+  expect(JSON.parse(typeof request?.body === 'string' ? request.body : '{}')).toMatchObject({
+    locations: [{ country: 'UA' }],
+  });
+});
+
+it('does not mark a country-specific monitor up from another country', async () => {
+  mockCompletedMeasurement(finishedMeasurement());
+
+  await expect(
+    check(createMonitor({ checkProxy: 'globalping://?country=UA' })),
+  ).resolves.toMatchObject({ result: { ok: false, error: 'GlobalPing: No probe result from UA' } });
+});

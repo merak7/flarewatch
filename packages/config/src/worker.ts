@@ -1,39 +1,53 @@
-import type { WorkerConfig } from '@flarewatch/shared';
+import type { PullMonitor, WorkerConfig } from '@flarewatch/shared';
+
+const ukraineCheck = {
+  method: 'GET',
+  checkProxy: 'globalping://?country=UA',
+  checkEveryMinutes: 5,
+  expectedCodes: [200],
+  timeout: 15000,
+  hidePublicDetails: true,
+} satisfies Omit<PullMonitor, 'id' | 'name' | 'target'>;
 
 export const workerConfig: WorkerConfig = {
-  /**
-   * Safe-default demo monitors, so a fresh fork/template deploy shows a
-   * working status page without any secrets. Replace with your own services
-   * before relying on FlareWatch for real monitoring.
-   */
   monitors: [
     {
       id: 'Main_Portal',
-      name: 'Main Portal',
+      name: 'Main portal',
       method: 'GET',
       target: 'https://kyivcnap.gov.ua',
       expectedCodes: [200],
       timeout: 15000,
-      link: 'false',
+      hidePublicDetails: true,
     },
     {
       id: 'Mail_Server',
-      name: 'Mail Server',
+      name: 'mail server',
       method: 'GET',
       target: 'https://mail.kyivcnap.gov.ua',
       expectedCodes: [200],
       timeout: 15000,
-      link: 'false',
+      hidePublicDetails: true,
+      link: false,
     },
     {
-      id: 'demo_cloudflare_trace',
-      name: 'Cloudflare Trace',
-      method: 'GET',
-      target: 'https://cloudflare.com/cdn-cgi/trace',
-      expectedCodes: [200],
-      responseKeyword: 'colo=',
-      timeout: 10000,
+      ...ukraineCheck,
+      id: 'Main_Portal_UA',
+      name: 'Main portal - UA',
+      target: 'https://kyivcnap.gov.ua',
       link: false,
+    },
+    {
+      ...ukraineCheck,
+      id: 'Work_Portal_UA',
+      name: 'Work portal - UA',
+      target: 'https://i.kyivcnap.gov.ua',
+    },
+    {
+      ...ukraineCheck,
+      id: 'Personal_Portal_UA',
+      name: 'Personal portal - UA',
+      target: 'https://online.kyivcnap.gov.ua',
     },
   ],
 };

@@ -29,6 +29,7 @@ export const PREPAID_REQUESTS = 2;
 interface GlobalPingConfig {
   token: string;
   magic?: string;
+  country?: string;
   ipVersion: number;
 }
 
@@ -71,9 +72,9 @@ function parseProxyUrl(proxyUrl: string): GlobalPingConfig {
     token: url.hostname,
     ipVersion: parseInt(url.searchParams.get('ipVersion') ?? '4', 10),
   };
-  if (magic) {
-    config.magic = magic;
-  }
+  if (magic) config.magic = magic;
+  const country = url.searchParams.get('country');
+  if (country) config.country = country;
   return config;
 }
 
@@ -83,7 +84,6 @@ function buildTcpRequest(target: MonitorTarget, config: GlobalPingConfig) {
   return {
     type: 'ping',
     target: hostname,
-    locations: config.magic ? [{ magic: config.magic }] : undefined,
     measurementOptions: {
       port,
       packets: 1,
@@ -99,7 +99,6 @@ function buildHttpRequest(target: MonitorTarget, config: GlobalPingConfig) {
   return {
     type: 'http',
     target: targetUrl.hostname,
-    locations: config.magic ? [{ magic: config.magic }] : undefined,
     measurementOptions: {
       request: {
         method: target.method,
@@ -177,7 +176,9 @@ async function validateHttpResult(
 }
 
 async function createMeasurement(
-  request: ReturnType<typeof buildHttpRequest> | ReturnType<typeof buildTcpRequest>,
+  request: (ReturnType<typeof buildHttpRequest> | ReturnType<typeof buildTcpRequest>) & {
+    locations?: ({ country: string } | { magic: string })[];
+  },
   token: string,
   fetcher: Fetcher,
 ): Promise<string> {
@@ -185,7 +186,7 @@ async function createMeasurement(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+      ...(token && { Authorization: `Bearer ${token}` }),
     },
     body: JSON.stringify(request),
     timeout: API_TIMEOUT,
@@ -243,12 +244,15 @@ async function pollMeasurement(
 async function parseMeasurementResult(
   target: MonitorTarget,
   measurement: MeasurementResult,
+  country: string | undefined,
 ): Promise<CheckResultWithLocation> {
   const probeResult = measurement.results[0];
   if (!probeResult) {
     throw new Error('No probe result returned');
   }
 
+  if (country && probeResult.probe.country !== country)
+    throw new Error(`No probe result from ${country}`);
   const location = `${probeResult.probe.country}/${probeResult.probe.city}`;
   if (measurement.status !== 'finished' || probeResult.result.status === 'offline') {
     throw new Error(`Measurement ${probeResult.result.status}: the probe did not answer`);
@@ -313,10 +317,19 @@ export class GlobalPingChecker {
           : buildHttpRequest(target, config);
 
       log.info('Creating measurement', { name: target.name });
-      const measurementId = await createMeasurement(measurementRequest, config.token, fetcher);
+      const locations = config.country
+        ? [{ country: config.country }]
+        : config.magic
+          ? [{ magic: config.magic }]
+          : undefined;
+      const measurementId = await createMeasurement(
+        { ...measurementRequest, ...(locations && { locations }) },
+        config.token,
+        fetcher,
+      );
       const pollTimeout = (target.timeout ?? DEFAULT_HTTP_TIMEOUT) + 2000;
       const measurement = await pollMeasurement(measurementId, pollTimeout, fetcher);
-      return await parseMeasurementResult(target, measurement);
+      return await parseMeasurementResult(target, measurement, config.country);
     } catch (error) {
       const errorMessage = getErrorMessage(error);
       const isTimeout = errorMessage.toLowerCase().includes('timeout');
