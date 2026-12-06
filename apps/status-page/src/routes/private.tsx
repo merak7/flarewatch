@@ -121,7 +121,6 @@ function DashboardPage() {
   return (
     <div className={PAGE_CONTAINER_CLASSES}>
       <div className="space-y-3">
-        <NotificationSettings />
         <OverallStatus monitors={monitors} state={state} maintenances={maintenances} />
 
         <AnnouncementBanner announcements={announcements} nowMs={nowMs} />
