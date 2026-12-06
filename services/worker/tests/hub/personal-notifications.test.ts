@@ -3,6 +3,11 @@ import { isJsonObject, type Monitor } from '@flarewatch/shared';
 import type { Env } from '../../src/env';
 import { createHub } from '../helpers/hub';
 import { down, up } from '../helpers/check-records';
+import {
+  sendPersonalEmail,
+  sendPersonalTelegram,
+  verifyPersonalBot,
+} from '../../src/notifications/personal-delivery';
 
 const alice = 'alice@example.test';
 const bob = 'bob@example.test';
@@ -199,4 +204,19 @@ it('delivers Telegram incident alerts only after opt-in and cancels the queue wh
   await hub.personalSettings(alice, { action: 'telegram-unlink' });
   await hub.drainPersonalNotifications();
   expect(requests).toHaveLength(1);
+});
+
+it('rejects provider redirects without following them using the Workers redirect mode', async () => {
+  const fetcher = vi.fn(
+    async (_url: string, _init?: RequestInit) =>
+      new Response(null, { status: 302, headers: { Location: 'https://other.example.test/' } }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const token = 'test-token';
+  await expect(verifyPersonalBot(token)).resolves.toBe(false);
+
+  await expect(sendPersonalTelegram(token, '101', 'Test')).resolves.toBe(false);
+  await expect(sendPersonalEmail(env, alice, 'Test', 'redirect-test')).resolves.toBe(false);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher.mock.calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
 });
