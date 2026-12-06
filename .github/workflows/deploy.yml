@@ -213,6 +213,8 @@ jobs:
           FLAREWATCH_ADMIN_BASIC_AUTH: ${{ secrets.FLAREWATCH_ADMIN_BASIC_AUTH }}
           FLAREWATCH_AUTH_SECRET: ${{ secrets.FLAREWATCH_AUTH_SECRET }}
           FLAREWATCH_OIDC_SECRETS: ${{ secrets.FLAREWATCH_OIDC_SECRETS }}
+          FLAREWATCH_ADMIN_EMAILS: ${{ secrets.FLAREWATCH_ADMIN_EMAILS }}
+          FLAREWATCH_ALLOWED_EMAILS: ${{ secrets.FLAREWATCH_ALLOWED_EMAILS }}
           HEARTBEAT_SECRET: ${{ secrets.HEARTBEAT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           SUBSCRIBER_SECRET: ${{ secrets.SUBSCRIBER_SECRET }}
@@ -261,6 +263,8 @@ jobs:
           put_secret status-page dist/server/wrangler.json FLAREWATCH_ADMIN_BASIC_AUTH "$FLAREWATCH_ADMIN_BASIC_AUTH"
           put_secret status-page dist/server/wrangler.json FLAREWATCH_AUTH_SECRET "$FLAREWATCH_AUTH_SECRET"
           put_secret status-page dist/server/wrangler.json FLAREWATCH_OIDC_SECRETS "$FLAREWATCH_OIDC_SECRETS"
+          put_secret status-page dist/server/wrangler.json FLAREWATCH_ADMIN_EMAILS "$FLAREWATCH_ADMIN_EMAILS"
+          put_secret status-page dist/server/wrangler.json FLAREWATCH_ALLOWED_EMAILS "$FLAREWATCH_ALLOWED_EMAILS"
           put_secret status-page dist/server/wrangler.json TURNSTILE_SECRET "$TURNSTILE_SECRET"
 
           STATUS_PAGE_URL="$(printf '%s\n' "$STATUS_OUTPUT" | grep -Eo 'https://[^[:space:]]+\.workers\.dev[^[:space:]]*' | tail -n 1 || true)"
