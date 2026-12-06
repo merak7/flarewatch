@@ -31,7 +31,7 @@ let providerOk: boolean;
 function telegramCode(): string {
   const challenge = requests.filter(({ url }) => url.endsWith('/sendMessage')).slice(-1)[0]?.body;
   const text = isJsonObject(challenge) && typeof challenge.text === 'string' ? challenge.text : '';
-  const code = /code: ([\w-]{32})/.exec(text)?.[1];
+  const code = /code: (\d{4}) (\d{4})/.exec(text)?.slice(1).join('');
   if (!code) throw new Error('No code in Telegram message');
   return code;
 }
@@ -80,6 +80,9 @@ it('links a private chat only with its one-time code and disconnects without ena
   expect(isJsonObject(message) && message.text).toContain('[FlareWatch]');
   const pending = db.prepare('SELECT digest FROM personal_challenges').get();
   expect(pending?.digest).not.toContain(code);
+  expect(code).toMatch(/^\d{8}$/);
+  const bareDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  expect(pending?.digest).not.toBe(btoa(String.fromCharCode(...new Uint8Array(bareDigest))));
   await expect(
     hub.personalSettings(bob, { action: 'telegram-confirm', code }),
   ).resolves.toMatchObject({ status: 400 });
@@ -88,7 +91,7 @@ it('links a private chat only with its one-time code and disconnects without ena
   ).resolves.toMatchObject({ status: 429 });
   const copied = parsePersonalCommand({
     action: 'telegram-confirm',
-    code: `[FlareWatch] Telegram linking code: ${code}\nThis code expires in 10 minutes.`,
+    code: `[FlareWatch] Telegram linking code: ${code.slice(0, 4)} ${code.slice(4)}\nThis code expires in 10 minutes.`,
   });
   if (!copied || copied.action !== 'telegram-confirm') throw new Error('Expected a pasted code');
   await expect(hub.personalSettings(alice, copied)).resolves.toMatchObject({
@@ -228,4 +231,28 @@ it('rejects provider redirects without following them using the Workers redirect
   await expect(sendPersonalEmail(env, alice, 'Test', 'redirect-test')).resolves.toBe(false);
   expect(fetcher).toHaveBeenCalledTimes(3);
   expect(fetcher.mock.calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
+});
+
+it('limits guesses for each numeric Telegram code and keeps outstanding legacy codes valid', async () => {
+  const { hub, db } = createHub(undefined, env);
+  await hub.personalSettings(alice, { action: 'telegram-start', chatId: '101' });
+  const code = telegramCode();
+  const wrong = code === '00000000' ? '00000001' : '00000000';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await expect(
+      hub.personalSettings(alice, { action: 'telegram-confirm', code: wrong }),
+    ).resolves.toMatchObject({ status: 400 });
+  }
+  await expect(
+    hub.personalSettings(alice, { action: 'telegram-confirm', code }),
+  ).resolves.toMatchObject({ status: 429 });
+
+  const oldCode = 'A'.repeat(32);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(oldCode));
+  db.prepare(
+    'INSERT INTO personal_challenges (email, chat_id, digest, expires) VALUES (?, ?, ?, ?)',
+  ).run(bob, '202', btoa(String.fromCharCode(...new Uint8Array(hash))), 1600);
+  await expect(
+    hub.personalSettings(bob, { action: 'telegram-confirm', code: oldCode }),
+  ).resolves.toMatchObject({ settings: { telegramLinked: true } });
 });

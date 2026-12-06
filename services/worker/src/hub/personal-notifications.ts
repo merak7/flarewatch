@@ -47,16 +47,38 @@ function enabledEvents(raw: string): PersonalEvent[] {
   return Array.isArray(values) ? PERSONAL_EVENTS.filter((event) => values.includes(event)) : [];
 }
 
-async function digest(code: string): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+async function digest(code: string, email: string, token?: string): Promise<string> {
+  const encoder = new TextEncoder();
+  let hash: ArrayBuffer;
+  if (token) {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(token),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    hash = await crypto.subtle.sign(
+      'HMAC',
+      key,
+      encoder.encode(JSON.stringify(['flarewatch-telegram-link', email, code])),
+    );
+  } else {
+    // Accept outstanding 32-character codes from before the numeric format.
+    hash = await crypto.subtle.digest('SHA-256', encoder.encode(code));
+  }
   return btoa(String.fromCharCode(...new Uint8Array(hash)));
 }
 
 function challengeCode(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_');
+  const range = 100_000_000;
+  const limit = Math.floor(2 ** 32 / range) * range;
+  const buffer = new Uint32Array(1);
+  let value: number;
+  do {
+    value = crypto.getRandomValues(buffer)[0]!;
+  } while (value >= limit);
+  return String(value % range).padStart(8, '0');
 }
 
 function formatUpdates(updates: PersonalUpdate[]): string {
@@ -231,7 +253,7 @@ export class PersonalNotifications {
     const token = this.env.FLAREWATCH_TELEGRAM_BOT_TOKEN;
     if (!token) return refusal('Telegram delivery is unavailable.', 503);
     const code = challengeCode();
-    const hashed = await digest(code);
+    const hashed = await digest(code, email, token);
     const reserved = this.sql.transaction(() => {
       if (
         !this.admit(`link:${email}`, now, 60) ||
@@ -257,7 +279,7 @@ export class PersonalNotifications {
       (await sendPersonalTelegram(
         token,
         chatId,
-        `Telegram linking code: ${code}\nThis code expires in 10 minutes. Enter it only in your FlareWatch settings. If you did not request it, ignore this message.`,
+        `Telegram linking code: ${code.slice(0, 4)} ${code.slice(4)}\nThis code expires in 10 minutes. Enter it only in your FlareWatch settings. If you did not request it, ignore this message.`,
         code,
       ));
     if (!sent) {
@@ -272,11 +294,17 @@ export class PersonalNotifications {
   }
 
   private async confirmLink(email: string, code: string, now: number): Promise<PersonalResult> {
-    const hashed = await digest(code);
+    const token = this.env.FLAREWATCH_TELEGRAM_BOT_TOKEN;
+    if (code.length === 8 && !token) return refusal('Telegram delivery is unavailable.', 503);
+    const hashed = await digest(code, email, code.length === 8 ? token : undefined);
     return this.sql.transaction(() => {
       const pending = this.challenge(email);
       if (!pending || pending.expires <= now)
         return refusal('There is no active code for this account. Request a new code.');
+      if (
+        !this.admit(`confirm:${pending.expires}:${pending.digest}`, now, pending.expires - now, 5)
+      )
+        return refusal('Too many attempts for this code. Request a new linking code.', 429);
       if (!timingSafeEqual(pending.digest, hashed))
         return refusal(
           'This code does not match. Paste the code from the latest message sent by the bot.',

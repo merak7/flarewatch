@@ -67,8 +67,10 @@ export function parsePersonalPreferences(value: unknown): PersonalPreferences | 
 export function parseTelegramLinkCode(value: string): string | null {
   if (value.length > 1024) return null;
   const text = value.trim();
-  if (/^[A-Za-z0-9_-]{32}$/.test(text)) return text;
-  return /(?:^|\s)Telegram linking code:\s*([A-Za-z0-9_-]{32})(?=\s|$)/.exec(text)?.[1] ?? null;
+  const code = /(?:^|\s)Telegram linking code:[ \t]*([^\r\n]+)/.exec(text)?.[1]?.trim() ?? text;
+  if (/^\d{4}[ -]?\d{4}$/.test(code)) return code.replace(/[ -]/g, '');
+  if (/^[A-Za-z0-9_-]{32}$/.test(code)) return code;
+  return null;
 }
 
 export function parsePersonalCommand(value: unknown): PersonalCommand | null {
