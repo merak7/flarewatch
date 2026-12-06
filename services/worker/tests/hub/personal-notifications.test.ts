@@ -200,3 +200,25 @@ it('delivers Telegram incident alerts only after opt-in and cancels the queue wh
   await hub.drainPersonalNotifications();
   expect(requests).toHaveLength(1);
 });
+
+it('diagnoses a rejected private chat without exposing the provider response', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/getMe'))
+        return Response.json({ ok: true, result: { username: 'AlliothUptime_bot' } });
+      return Response.json(
+        { ok: false, description: 'Bad Request: chat not found (provider detail)' },
+        { status: 400 },
+      );
+    }),
+  );
+  const { hub, db } = createHub(undefined, env);
+  const result = await hub.personalSettings(alice, { action: 'telegram-start', chatId: '101' });
+  expect(result).toEqual({
+    status: 502,
+    error:
+      'Telegram could not find this private chat. Check your user ID and send /start to the bot from that account.',
+  });
+  expect(db.prepare('SELECT digest FROM personal_challenges').all()).toEqual([]);
+});

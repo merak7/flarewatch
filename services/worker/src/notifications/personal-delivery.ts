@@ -10,22 +10,28 @@ export function personalAvailability(env: Env) {
   };
 }
 
-export async function verifyPersonalBot(token: string): Promise<boolean> {
+export async function verifyPersonalBot(token: string): Promise<string | null> {
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
       redirect: 'error',
       signal: AbortSignal.timeout(5_000),
     });
-    const data: unknown = response.ok ? await response.json() : null;
-    return (
-      isJsonObject(data) &&
-      data.ok === true &&
-      isJsonObject(data.result) &&
-      typeof data.result.username === 'string' &&
-      data.result.username.toLowerCase() === 'alliothuptime_bot'
-    );
+    if (response.status === 401 || response.status === 404)
+      return 'Telegram rejected the bot token used by FlareWatch.';
+    if (!response.ok) return 'Telegram could not verify the bot right now.';
+    const data: unknown = await response.json();
+    if (
+      !isJsonObject(data) ||
+      data.ok !== true ||
+      !isJsonObject(data.result) ||
+      typeof data.result.username !== 'string'
+    )
+      return 'Telegram returned an unexpected response while verifying the bot.';
+    return data.result.username.toLowerCase() === 'alliothuptime_bot'
+      ? null
+      : 'The configured Telegram token belongs to a different bot.';
   } catch {
-    return false;
+    return 'FlareWatch could not reach Telegram to verify the bot.';
   }
 }
 
@@ -33,7 +39,7 @@ export async function sendPersonalTelegram(
   token: string,
   chatId: string,
   text: string,
-): Promise<boolean> {
+): Promise<string | null> {
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
@@ -47,17 +53,36 @@ export async function sendPersonalTelegram(
       }),
       signal: AbortSignal.timeout(5_000),
     });
-    const data: unknown = response.ok ? await response.json() : null;
-    if (!isJsonObject(data) || data.ok !== true || !isJsonObject(data.result)) return false;
+    const data: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const responseText =
+        isJsonObject(data) && typeof data.description === 'string'
+          ? data.description.toLowerCase()
+          : '';
+      if (
+        responseText.includes('chat not found') ||
+        responseText.includes("can't initiate conversation")
+      )
+        return 'Telegram could not find this private chat. Check your user ID and send /start to the bot from that account.';
+      if (responseText.includes('bot was blocked'))
+        return 'Telegram says the bot is blocked. Unblock it in Telegram and send /start.';
+      if (response.status === 429)
+        return 'Telegram is limiting requests to the bot. Try again later.';
+      return 'Telegram rejected the request to send the message.';
+    }
+    if (!isJsonObject(data) || data.ok !== true || !isJsonObject(data.result))
+      return 'Telegram did not confirm delivery.';
     const { chat } = data.result;
-    return (
-      isJsonObject(chat) &&
-      chat.type === 'private' &&
-      typeof chat.id === 'number' &&
-      String(chat.id) === chatId
-    );
+    if (
+      !isJsonObject(chat) ||
+      chat.type !== 'private' ||
+      typeof chat.id !== 'number' ||
+      String(chat.id) !== chatId
+    )
+      return 'Telegram did not confirm the expected private chat.';
+    return null;
   } catch {
-    return false;
+    return 'FlareWatch could not reach Telegram to send the message.';
   }
 }
 

@@ -33,8 +33,8 @@ namespace_id = "2111"
 simple = { limit = 30, period = 60 }
 TOML
 
-cp scripts/staging/worker.ts packages/config/src/worker.ts
-cp scripts/staging/public.ts packages/config/src/public.ts
+cp packages/config/src/staging/worker.ts packages/config/src/worker.ts
+cp packages/config/src/staging/public.ts packages/config/src/public.ts
 
 node --input-type=module <<'NODE'
 import { writeFileSync } from 'node:fs';

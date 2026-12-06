@@ -172,11 +172,11 @@ export class PersonalNotifications {
         const delivered =
           command.channel === 'email'
             ? await sendPersonalEmail(this.env, email, message, crypto.randomUUID())
-            : await sendPersonalTelegram(
+            : (await sendPersonalTelegram(
                 this.env.FLAREWATCH_TELEGRAM_BOT_TOKEN!,
                 account!.chat_id!,
                 message,
-              );
+              )) === null;
         if (!delivered) return refusal('The provider could not deliver the test.', 502);
         break;
       }
@@ -252,20 +252,20 @@ export class PersonalNotifications {
       return true;
     });
     if (!reserved) return refusal('Linking rate limit reached. Try again later.', 429);
-    const sent =
-      (await verifyPersonalBot(token)) &&
+    const failure =
+      (await verifyPersonalBot(token)) ??
       (await sendPersonalTelegram(
         token,
         chatId,
         `Telegram linking code: ${code}\nThis code expires in 10 minutes. Enter it only in your FlareWatch settings. If you did not request it, ignore this message.`,
       ));
-    if (!sent) {
+    if (failure) {
       this.sql.exec(
         'DELETE FROM personal_challenges WHERE email = ? AND digest = ?',
         email,
         hashed,
       );
-      return refusal('The bot could not deliver a code to that private chat.', 502);
+      return refusal(failure, 502);
     }
     return this.settings(email, now);
   }
@@ -391,11 +391,11 @@ export class PersonalNotifications {
         const delivered =
           item.channel === 'email'
             ? await sendPersonalEmail(this.env, target, item.message, item.id)
-            : await sendPersonalTelegram(
+            : (await sendPersonalTelegram(
                 this.env.FLAREWATCH_TELEGRAM_BOT_TOKEN!,
                 target,
                 item.message,
-              );
+              )) === null;
         if (delivered || item.attempts === MAX_ATTEMPTS) {
           this.sql.exec(
             'DELETE FROM personal_outbox WHERE id = ? AND attempts = ?',
