@@ -1,0 +1,108 @@
+name: Deploy FlareWatch staging PR 1
+
+on:
+  push:
+    branches: ['deploy/flarewatch-staging-pr1']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flarewatch-staging-pr1
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: ${{ github.ref == 'refs/heads/deploy/flarewatch-staging-pr1' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76
+        with:
+          node-version: '26'
+          cache: true
+          run-install: true
+      - name: Provision staging state
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare deployment credentials are missing"
+            exit 1
+          fi
+          subdomain="$(curl -fsS --max-time 20 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            | jq -er '.result.subdomain')"
+          if [[ "$subdomain" != 'mail4b747' ]]; then
+            echo "::error::Cloudflare credentials do not target the FlareWatch account"
+            exit 1
+          fi
+          namespace="flarewatch-state-staging-pr1"
+          find_namespace() {
+            vp exec --filter worker -- wrangler kv namespace list \
+              | jq -r --arg title "$namespace" '[.[] | select(.title == $title)][0].id // empty'
+          }
+          id="$(find_namespace)"
+          if [[ -z "$id" ]]; then
+            vp exec --filter worker -- wrangler kv namespace create "$namespace"
+            id="$(find_namespace)"
+          fi
+          [[ "$id" =~ ^[a-fA-F0-9]{32}$ ]]
+          echo "::add-mask::$id"
+          echo "STAGING_KV_ID=$id" >> "$GITHUB_ENV"
+      - name: Build isolated staging Workers
+        run: |
+          bash scripts/staging/prepare.sh
+          vp run --filter status-page build
+      - name: Deploy staging Workers and configure test providers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FLAREWATCH_OIDC_SECRETS: ${{ secrets.STAGING_FLAREWATCH_OIDC_SECRETS || secrets.FLAREWATCH_OIDC_SECRETS }}
+          FLAREWATCH_ADMIN_EMAILS: ${{ secrets.STAGING_FLAREWATCH_ADMIN_EMAILS || secrets.FLAREWATCH_ADMIN_EMAILS }}
+          FLAREWATCH_ALLOWED_EMAILS: ${{ secrets.STAGING_FLAREWATCH_ALLOWED_EMAILS || secrets.FLAREWATCH_ALLOWED_EMAILS }}
+          FLAREWATCH_TELEGRAM_BOT_TOKEN: ${{ secrets.STAGING_FLAREWATCH_TELEGRAM_BOT_TOKEN || secrets.FLAREWATCH_TELEGRAM_BOT_TOKEN }}
+          FLAREWATCH_PERSONAL_EMAIL_FROM: ${{ secrets.STAGING_FLAREWATCH_PERSONAL_EMAIL_FROM || secrets.FLAREWATCH_PERSONAL_EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.STAGING_RESEND_API_KEY || secrets.RESEND_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Require the custom Worker names and binding before running any deploy command.
+          grep -Fx 'name = "flarewatch-worker-staging-pr1"' services/worker/wrangler-staging.toml
+          jq -e '.name == "flarewatch-staging-pr1" and (.services | length == 1 and .[0].service == "flarewatch-worker-staging-pr1")' \
+            apps/status-page/dist/server/wrangler.json >/dev/null
+          vp exec --filter worker -- wrangler deploy --config wrangler-staging.toml
+          node --input-type=module -e '
+            import {randomBytes} from "node:crypto";
+            const {FLAREWATCH_ADMIN_EMAILS, FLAREWATCH_ALLOWED_EMAILS,
+              FLAREWATCH_TELEGRAM_BOT_TOKEN, FLAREWATCH_PERSONAL_EMAIL_FROM, RESEND_API_KEY} = process.env;
+            const values = { FLAREWATCH_ADMIN_EMAILS: FLAREWATCH_ADMIN_EMAILS || "[]",
+              FLAREWATCH_ALLOWED_EMAILS: FLAREWATCH_ALLOWED_EMAILS || "[]",
+              HEARTBEAT_SECRET: randomBytes(32).toString("base64url"),
+              FLAREWATCH_TELEGRAM_BOT_TOKEN, FLAREWATCH_PERSONAL_EMAIL_FROM, RESEND_API_KEY };
+            process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(values).filter(([,v]) => v))));
+          ' | vp exec --filter worker -- wrangler secret bulk --config wrangler-staging.toml
+          vp exec --filter status-page -- wrangler deploy --config dist/server/wrangler.json
+          node --input-type=module -e '
+            import {randomBytes} from "node:crypto";
+            const {FLAREWATCH_ADMIN_EMAILS, FLAREWATCH_ALLOWED_EMAILS, FLAREWATCH_OIDC_SECRETS} = process.env;
+            const values = { FLAREWATCH_ADMIN_EMAILS: FLAREWATCH_ADMIN_EMAILS || "[]",
+              FLAREWATCH_ALLOWED_EMAILS: FLAREWATCH_ALLOWED_EMAILS || "[]",
+              FLAREWATCH_AUTH_SECRET: randomBytes(32).toString("base64url"), FLAREWATCH_OIDC_SECRETS };
+            process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(values).filter(([,v]) => v))));
+          ' | vp exec --filter status-page -- wrangler secret bulk --config dist/server/wrangler.json
+
+          for key in FLAREWATCH_OIDC_SECRETS FLAREWATCH_TELEGRAM_BOT_TOKEN FLAREWATCH_PERSONAL_EMAIL_FROM RESEND_API_KEY; do
+            if [[ -z "${!key}" ]]; then echo "::warning::$key is not configured for staging"; fi
+          done
+          if [[ -z "$FLAREWATCH_ADMIN_EMAILS" && -z "$FLAREWATCH_ALLOWED_EMAILS" ]]; then
+            echo "::warning::No staging Google allowlist is configured"
+          fi
+          echo "Staging: https://flarewatch-staging-pr1.mail4b747.workers.dev" >> "$GITHUB_STEP_SUMMARY"
