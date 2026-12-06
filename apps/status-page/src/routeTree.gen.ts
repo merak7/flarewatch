@@ -14,6 +14,7 @@ import { Route as FeedDotatomRouteImport } from './routes/feed[.]atom'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as PrivateRouteImport } from './routes/private'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as ApiBadgeRouteImport } from './routes/api/badge'
 import { Route as ApiBadgeDotsvgRouteImport } from './routes/api/badge[.]svg'
@@ -55,6 +56,11 @@ const LoginRoute = LoginRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivateRoute = PrivateRouteImport.update({
+  id: '/private',
+  path: '/private',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubscribeRoute = SubscribeRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/private': typeof PrivateRoute
   '/subscribe': typeof SubscribeRouteWithChildren
   '/api/badge': typeof ApiBadgeRoute
   '/api/badge.svg': typeof ApiBadgeDotsvgRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/mcp'
+    | '/private'
     | '/subscribe'
     | '/api/badge'
     | '/api/badge.svg'
@@ -297,6 +309,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  PrivateRoute: typeof PrivateRoute
   SubscribeRoute: typeof SubscribeRouteWithChildren
   ApiBadgeRoute: typeof ApiBadgeRoute
   ApiBadgeDotsvgRoute: typeof ApiBadgeDotsvgRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/private': {
+      id: '/private'
+      path: '/private'
+      fullPath: '/private'
+      preLoaderRoute: typeof PrivateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/subscribe': {
@@ -493,6 +513,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  PrivateRoute: PrivateRoute,
   SubscribeRoute: SubscribeRouteWithChildren,
   ApiBadgeRoute: ApiBadgeRoute,
   ApiBadgeDotsvgRoute: ApiBadgeDotsvgRoute,
