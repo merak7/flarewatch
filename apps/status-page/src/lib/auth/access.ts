@@ -46,3 +46,27 @@ export function principalFor(access: AccessConfig, identity: Identity): Principa
     .flatMap((audience) => audience.groups);
   return groups.length > 0 ? { role: 'member', groups: [...new Set(groups)] } : null;
 }
+
+/** Runtime allowlists contain exact email addresses only, never wildcard or group rules. */
+export function runtimeAccess(access: AccessConfig, env: object): AccessConfig {
+  function emails(key: string): string[] {
+    const raw: unknown = Reflect.get(env, key);
+    if (typeof raw !== 'string') return [];
+    try {
+      const values: unknown = JSON.parse(raw);
+      if (!Array.isArray(values)) return [];
+      return values.filter(
+        (value): value is string =>
+          typeof value === 'string' && /^[^\s@*]+@[^\s@*]+\.[^\s@*]+$/.test(value),
+      );
+    } catch {
+      return [];
+    }
+  }
+  return {
+    ...access,
+    operators: emails('FLAREWATCH_ADMIN_EMAILS'),
+    members: emails('FLAREWATCH_ALLOWED_EMAILS'),
+    audiences: {},
+  };
+}
