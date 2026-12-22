@@ -88,7 +88,7 @@ describe('GlobalPingChecker', () => {
       results: [
         {
           probe: { country: 'DE', city: 'Frankfurt' },
-          result: { status: 'finished', stats: { avg: 8.7, rcv: 1 } },
+          result: { status: 'finished', timings: [{ rtt: 8.7 }], stats: { avg: 8.7, rcv: 1 } },
         },
       ],
     });
@@ -123,7 +123,7 @@ describe('GlobalPingChecker', () => {
       results: [
         {
           probe: { country: 'DE', city: 'Frankfurt' },
-          result: { status: 'finished', stats: { avg: null, rcv: 0 } },
+          result: { status: 'finished', timings: [], stats: { avg: null, rcv: 0 } },
         },
       ],
     });

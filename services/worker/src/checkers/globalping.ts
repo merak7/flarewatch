@@ -42,7 +42,9 @@ const measurementResultSchema = z.object({
         rawOutput: z.optional(z.string()),
         statusCode: z.optional(z.number()),
         rawBody: z.optional(z.string()),
-        timings: z.optional(z.object({ total: z.number() })),
+        timings: z.optional(
+          z.union([z.object({ total: z.number() }), z.array(z.object({ rtt: z.number() }))]),
+        ),
         stats: z.optional(z.object({ avg: z.nullable(z.number()), rcv: z.number() })),
         tls: z.optional(
           z.object({
@@ -271,7 +273,8 @@ async function parseMeasurementResult(
     return { location, result: success(latency) };
   }
 
-  const latency = Math.round(probeResult.result.timings?.total ?? 0);
+  const timings = probeResult.result.timings;
+  const latency = Math.round(Array.isArray(timings) ? 0 : (timings?.total ?? 0));
   const { error, ssl } = await validateHttpResult(target, probeResult.result);
 
   if (error) {
