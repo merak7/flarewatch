@@ -88,7 +88,7 @@ describe('GlobalPingChecker', () => {
       results: [
         {
           probe: { country: 'DE', city: 'Frankfurt' },
-          result: { status: 'finished', stats: { avg: 8.7 } },
+          result: { status: 'finished', stats: { avg: 8.7, rcv: 1 } },
         },
       ],
     });
@@ -114,6 +114,38 @@ describe('GlobalPingChecker', () => {
         protocol: 'tcp',
         ipVersion: 6,
       },
+    });
+  });
+
+  it('reports a completed SMTP-port measurement without a reply as down', async () => {
+    mockCompletedMeasurement({
+      status: 'finished',
+      results: [
+        {
+          probe: { country: 'DE', city: 'Frankfurt' },
+          result: { status: 'finished', stats: { avg: null, rcv: 0 } },
+        },
+      ],
+    });
+
+    const result = await check(
+      createMonitor({
+        method: 'TCP_PING',
+        target: 'mail.example.com:25',
+        checkProxy: 'globalping://',
+      }),
+    );
+
+    expect(result).toEqual({
+      location: 'DE/Frankfurt',
+      result: { ok: false, error: 'No ping reply' },
+    });
+    const [, options] = fetchMock.mock.calls[0] ?? [];
+    expect(options?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(options?.body as string)).toEqual({
+      type: 'ping',
+      target: 'mail.example.com',
+      measurementOptions: { port: 25, packets: 1, protocol: 'tcp', ipVersion: 4 },
     });
   });
 

@@ -18,12 +18,13 @@ export const workerConfig: WorkerConfig = {
     },
     {
       id: 'Mail_Server',
-      name: 'Mail Server',
-      method: 'GET',
-      target: 'https://mail.kyivcnap.gov.ua',
-      expectedCodes: [200],
+      name: 'SMTP',
+      method: 'TCP_PING',
+      target: 'mail.kyivcnap.gov.ua:25',
+      checkProxy: 'globalping://',
+      checkEveryMinutes: 2,
       timeout: 15000,
-      link: 'false',
+      link: false,
     },
     {
       id: 'demo_cloudflare_trace',
