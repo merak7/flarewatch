@@ -211,15 +211,16 @@ function optionalBoolean(field: string) {
   return z.optional(z.boolean({ error: `${field} must be a boolean` }));
 }
 
-/** Where a check runs. The message never quotes the value: a Globalping URL holds a token. */
+/** Where a check runs. The message never quotes the value: a Globalping URL can hold a token. */
 function checkLocation(field: string) {
-  const error = `${field} must be an http(s) URL, globalping://<token> or 'vpc'`;
+  const error = `${field} must be an http(s) URL, a Globalping location or 'vpc'`;
   return z
     .string({ error })
     .check(
       z.refine(
         (value) =>
           value === 'vpc' ||
+          value === 'globalping://' ||
           (value.startsWith('globalping://')
             ? Boolean(URL.parse(value)?.hostname)
             : isValidHttpUrl(value)),
@@ -314,7 +315,7 @@ const pullMonitorShape = {
           }),
         ),
       ],
-      { error: "confirmVia must be an http(s) URL, globalping://<token> or 'vpc'" },
+      { error: "confirmVia must be an http(s) URL, a Globalping location or 'vpc'" },
     ),
   ),
   confirmQuorum: z.optional(intInRange('confirmQuorum', 1, 5)),

@@ -43,7 +43,7 @@ const measurementResultSchema = z.object({
         statusCode: z.optional(z.number()),
         rawBody: z.optional(z.string()),
         timings: z.optional(z.object({ total: z.number() })),
-        stats: z.optional(z.object({ avg: z.number() })),
+        stats: z.optional(z.object({ avg: z.nullable(z.number()), rcv: z.number() })),
         tls: z.optional(
           z.object({
             authorized: z.boolean(),
@@ -185,7 +185,7 @@ async function createMeasurement(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+      ...(token && { Authorization: `Bearer ${token}` }),
     },
     body: JSON.stringify(request),
     timeout: API_TIMEOUT,
@@ -262,7 +262,11 @@ async function parseMeasurementResult(
   }
 
   if (target.method === 'TCP_PING') {
-    const latency = Math.round(probeResult.result.stats?.avg ?? 0);
+    const stats = probeResult.result.stats;
+    if (!stats) throw new Error('The probe did not return ping statistics');
+    if (stats.rcv === 0) return { location, result: failure('No ping reply') };
+    if (stats.avg === null) throw new Error('The probe did not return ping latency');
+    const latency = Math.round(stats.avg);
     log.info('TCP ping', { name: target.name, latency, location });
     return { location, result: success(latency) };
   }
