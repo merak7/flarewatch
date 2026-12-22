@@ -22,7 +22,7 @@ export const workerConfig: WorkerConfig = {
       method: 'TCP_PING',
       target: 'mail.kyivcnap.gov.ua:25',
       checkProxy: 'globalping://',
-      checkEveryMinutes: 2,
+      checkEveryMinutes: 5,
       timeout: 15000,
       link: false,
     },
