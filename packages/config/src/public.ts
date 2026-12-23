@@ -8,7 +8,6 @@ export const pageConfig: PageConfig = {
   ],
   group: {
     Websites: ['Main_Portal'],
-    Email: ['Mail_Server'],
     APIs: ['demo_cloudflare_trace'],
     'Status Feeds': ['Main_Portal'],
   },

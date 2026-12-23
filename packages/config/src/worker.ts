@@ -17,18 +17,6 @@ export const workerConfig: WorkerConfig = {
       link: 'false',
     },
     {
-      id: 'Mail_Server',
-      name: 'Mail Server Ping',
-      method: 'TCP_PING',
-      // FlareWatch requires host:port for this method. Globalping ignores the port in ICMP mode.
-      target: 'mail.kyivcnap.gov.ua:25',
-      pingProtocol: 'icmp',
-      checkProxy: 'globalping://',
-      checkEveryMinutes: 5,
-      timeout: 15000,
-      link: false,
-    },
-    {
       id: 'demo_cloudflare_trace',
       name: 'Cloudflare Trace',
       method: 'GET',
